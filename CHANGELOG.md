@@ -4,14 +4,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-28
+
 ### Added
 - `zsh-edit-select` module (zsh): edit the command line like a text editor with
   [zsh-edit-select](https://github.com/Michael-Matta1/zsh-edit-select) (Shift
   selection, copy, cut, paste, undo, mouse selection). Installed from a pinned
   clone of the [JtheGunner fork](https://github.com/JtheGunner/zsh-edit-select)
-  (`v0.7.02`), whose installer can configure chosen terminals; on macOS `apply` builds the clipboard agent from that clone
-  with `make`, so a failed build degrades the module instead of surfacing on the
-  first shell start. On Linux the plugin still downloads its agent itself on the
+  (`v0.7.02`), whose installer can configure chosen terminals. On macOS `apply`
+  builds the clipboard agent from that clone with `make`, so a failed build
+  degrades the module instead of surfacing on the first shell start. On Linux the plugin still downloads its agent itself on the
   first shell start, from its latest release instead of the pinned tag.
   It loads after `autosuggestions` and `syntax-highlighting`.
   The terminal needs key bindings for it: switch on the `terminal_*` options
@@ -413,7 +415,8 @@ Initial release.
   Homebrew tap formula push, per-OS CI (vet, race tests, lint) and opt-in
   per-distro E2E tests.
 
-[Unreleased]: https://github.com/JtheGunner/omnishell/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/JtheGunner/omnishell/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/JtheGunner/omnishell/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/JtheGunner/omnishell/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/JtheGunner/omnishell/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/JtheGunner/omnishell/compare/v0.7.1...v0.8.0
