@@ -6,23 +6,79 @@ after       = ["completion", "autosuggestions", "syntax-highlighting"]
 id          = "zsh-edit-select"
 name        = "zsh-edit-select"
 description = "Edit the command line like a text editor: Shift selection, copy, cut, paste, undo and mouse selection (zsh)"
-homepage    = "https://github.com/Michael-Matta1/zsh-edit-select"
-version     = "1.0.0"
+homepage    = "https://github.com/JtheGunner/zsh-edit-select"
+version     = "1.1.0"
 schema      = 1
 
-# No package manager ships the plugin, so it is always a pinned clone (MIT).
-# It also needs a native clipboard agent. On macOS the agent is built here, from
-# the pinned clone, so a failure shows up in `apply`; the plugin would otherwise
-# download an unpinned binary from its latest release on the first shell start.
-# The first run entry renders to an empty command on every other platform, which
-# skips the build: on Linux the agent depends on the display server (X11 or
-# Wayland) and its development libraries, so the plugin provisions it itself.
+# No package manager ships the plugin, so it is always a pinned clone (MIT). The
+# clone is the JtheGunner fork of Michael-Matta1/zsh-edit-select: its installer
+# takes a terminal list (--terminals) and writes the Ghostty keybinds to
+# ghostty.local, which the upstream installer does not do yet.
+#
+# The plugin also needs a native clipboard agent. On macOS the agent is built
+# here, from the pinned clone, so a failure shows up in `apply`; the plugin would
+# otherwise download an unpinned binary from its latest release on the first
+# shell start. The first run entry renders to an empty command on every other
+# platform, which skips the build: on Linux the agent depends on the display
+# server (X11 or Wayland) and its development libraries, so the plugin
+# provisions it itself.
+#
 # Loading after autosuggestions and syntax-highlighting is the order the plugin
 # is written for: it registers its hooks on the first prompt, after the widget
 # wrappers those plugins install at load time exist.
 [[packages.fallback]]
 type = "git"
-repo = "https://github.com/Michael-Matta1/zsh-edit-select.git"
+repo = "https://github.com/JtheGunner/zsh-edit-select.git"
 dest = "{{.VendorDir}}/zsh-edit-select"
-ref  = "v0.7.01"
+ref  = "v0.7.02"
 run  = ["{{ if eq .Platform \"macos\" }}make{{ end }}", "-C", "{{.VendorDir}}/zsh-edit-select/impl-macos/backends/macos"]
+
+# The plugin only works once the terminal sends its key sequences to the shell.
+# Each option below names a terminal the plugin's own installer should
+# configure during `apply` (hooks/check.sh and hooks/install.sh). All are off by
+# default: without a choice no terminal config is touched. They are bool options
+# because the TUI and `omnishell set` can change those, but not lists.
+[options.terminal_ghostty]
+type    = "bool"
+default = false
+help    = "Configure Ghostty (keybinds go to ghostty.local; restart Ghostty afterwards)"
+
+[options.terminal_kitty]
+type    = "bool"
+default = false
+help    = "Configure Kitty"
+
+[options.terminal_alacritty]
+type    = "bool"
+default = false
+help    = "Configure Alacritty"
+
+[options.terminal_wezterm]
+type    = "bool"
+default = false
+help    = "Configure WezTerm"
+
+[options.terminal_foot]
+type    = "bool"
+default = false
+help    = "Configure Foot (Linux only)"
+
+[options.terminal_konsole]
+type    = "bool"
+default = false
+help    = "Configure Konsole (Linux only)"
+
+[options.terminal_iterm2]
+type    = "bool"
+default = false
+help    = "Configure iTerm2 (macOS only)"
+
+[options.terminal_vscode]
+type    = "bool"
+default = false
+help    = "Configure the VS Code integrated terminal"
+
+[options.terminal_windows_terminal]
+type    = "bool"
+default = false
+help    = "Configure Windows Terminal (WSL only)"

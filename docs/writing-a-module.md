@@ -300,8 +300,10 @@ context as environment variables:
 | `OMNISHELL_OPT_<UPPERCASE_KEY>` | one per option, e.g. `OMNISHELL_OPT_LOG_FORMAT` |
 
 - `check.sh` — exit `0` = requirement satisfied, exit `1` = missing. Consulted
-  when the module declares no `[packages]` entry for the detected manager, or
-  to gate rendering.
+  when the module declares no `[packages]` entry for the detected manager, to
+  gate rendering, or when the module's software comes only from a
+  `[[packages.fallback]]` (no manager packages), so it can finish its setup
+  after the clone.
 - `install.sh` — run only when `check.sh` fails and the package path did not
   satisfy the requirement.
 - `remove.sh` — run by `omnishell remove <id> --purge`.

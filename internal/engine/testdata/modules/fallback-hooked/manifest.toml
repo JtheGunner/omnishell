@@ -1,0 +1,16 @@
+platforms = ["macos", "linux"]
+shells    = ["zsh", "bash"]
+requires  = []
+after     = []
+
+[module]
+id          = "fallback-hooked"
+name        = "Fallback Hooked"
+description = "Fixture: a module whose only software is a git clone, gated by a check hook"
+version     = "1.0.0"
+schema      = 1
+
+[[packages.fallback]]
+type = "git"
+repo = "https://example.com/fallback-hooked.git"
+dest = "{{.VendorDir}}/fallback-hooked"

@@ -91,8 +91,20 @@ func TestZshEditSelectManifest(t *testing.T) {
 		t.Fatalf("fallbacks = %+v, want exactly one", fbs)
 	}
 	fb := fbs[0]
-	if fb.Type != "git" || fb.Ref != "v0.7.01" || fb.Repo != "https://github.com/Michael-Matta1/zsh-edit-select.git" {
-		t.Errorf("fallback = %+v, want the pinned git clone", fb)
+	if fb.Type != "git" || fb.Ref != "v0.7.02" || fb.Repo != "https://github.com/JtheGunner/zsh-edit-select.git" {
+		t.Errorf("fallback = %+v, want the pinned git clone of the fork", fb)
+	}
+	for _, name := range []string{
+		"ghostty", "kitty", "alacritty", "wezterm", "foot", "konsole", "iterm2", "vscode", "windows_terminal",
+	} {
+		opt, ok := m.Manifest.Options["terminal_"+name]
+		if !ok {
+			t.Errorf("missing option terminal_%s", name)
+			continue
+		}
+		if opt.Type != "bool" || opt.Default != false {
+			t.Errorf("terminal_%s = %+v, want a bool option defaulting to false", name, opt)
+		}
 	}
 	if got := strings.Join(m.Manifest.After, ","); got != "completion,autosuggestions,syntax-highlighting" {
 		t.Errorf("after = %q", got)
@@ -143,7 +155,7 @@ func TestZshEditSelectBuildRunsOnMacOSOnly(t *testing.T) {
 		build := "make -C " + filepath.Join(vendor, "zsh-edit-select", "impl-macos", "backends", "macos")
 		var cloned, built bool
 		for _, c := range runner.Calls {
-			if strings.Contains(c, " clone ") && strings.Contains(c, "--branch v0.7.01") {
+			if strings.Contains(c, " clone ") && strings.Contains(c, "--branch v0.7.02") {
 				cloned = true
 			}
 			if c == build {

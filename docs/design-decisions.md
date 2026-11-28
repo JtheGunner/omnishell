@@ -43,6 +43,20 @@ not built. For how the features work, see the [README](../README.md),
   unset, so existing user settings win. `GIT_PAGER` overrides `core.pager`
   without editing it. `interactive.diffFilter` (for `git add -p`) cannot be
   set through the environment and is left to the user.
+- **Exception: `zsh-edit-select` terminal setup.** The plugin only works once
+  the terminal sends its key sequences to the shell. omnishell does not write
+  those files itself: the module's `install` hook runs the plugin's own
+  installer (`--mode integrate --terminals <list>`) for the terminals the user
+  switched on through the `terminal_*` options. The installer owns the format
+  and the files (for Ghostty a block in `ghostty.local` plus one import line).
+  Consequences: backups, `rollback` and `doctor` do not cover these files; the
+  installer keeps its own backup, and its uninstaller removes the blocks.
+  `omnishell remove` leaves them in place. The `check` hook records the plugin
+  commit and the terminal list in `zsh-edit-select.terminals` in the config
+  dir, so the installer runs again only when either changes, and a failing
+  installer degrades the module and leaves no record, so the next `apply`
+  retries. The options are bools because the TUI and `omnishell set` edit
+  those but not lists.
 
 ## Self-update
 

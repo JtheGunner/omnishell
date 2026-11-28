@@ -286,11 +286,23 @@ func ComputePlan(e Engine, cfg config.Config, lock lockfile.Lock, noPackages boo
 	return p, nil
 }
 
+// hasManagerPackages reports whether the manifest lists packages for any
+// package manager.
+func hasManagerPackages(mf module.Manifest) bool {
+	return len(mf.Packages.Brew)+len(mf.Packages.Apt)+len(mf.Packages.Dnf)+
+		len(mf.Packages.Pacman)+len(mf.Packages.Zypper)+len(mf.Packages.Apk) > 0
+}
+
 func planPackages(mp *ModulePlan, e Engine, mod module.Module, shells []string, prev lockfile.ModuleState) {
 	mf := mp.Manifest
+	// A module whose software comes only from a fallback is not done once the
+	// clone is in place (zsh-edit-select configures terminals afterwards), so
+	// its check hook is consulted too.
+	if mod.HasHook("check") && len(mf.Packages.Fallback) > 0 && !hasManagerPackages(mf) {
+		mp.UsesCheckHook = true
+	}
 	if !e.ManagerOK {
-		if len(mf.Packages.Brew)+len(mf.Packages.Apt)+len(mf.Packages.Dnf)+
-			len(mf.Packages.Pacman)+len(mf.Packages.Zypper)+len(mf.Packages.Apk) > 0 {
+		if hasManagerPackages(mf) {
 			mp.DegradedReason = "no package manager detected"
 			return
 		}
