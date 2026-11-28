@@ -8,14 +8,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `zsh-edit-select` module (zsh): edit the command line like a text editor with
   [zsh-edit-select](https://github.com/Michael-Matta1/zsh-edit-select) (Shift
   selection, copy, cut, paste, undo, mouse selection). Installed from a pinned
-  clone (`v0.7.01`); on macOS `apply` builds the clipboard agent from that clone
+  clone of the [JtheGunner fork](https://github.com/JtheGunner/zsh-edit-select)
+  (`v0.7.02`), whose installer can configure chosen terminals; on macOS `apply` builds the clipboard agent from that clone
   with `make`, so a failed build degrades the module instead of surfacing on the
   first shell start. On Linux the plugin still downloads its agent itself on the
   first shell start, from its latest release instead of the pinned tag.
   It loads after `autosuggestions` and `syntax-highlighting`.
-  The terminal needs key bindings for it, which omnishell does not write; the
-  cheatsheet lists them. A manual install of the plugin blocks the module until
-  its `source` line is removed.
+  The terminal needs key bindings for it: switch on the `terminal_*` options
+  (`terminal_ghostty`, `terminal_kitty`, …; off by default) and `apply` runs the
+  plugin's own installer for those terminals, again only when the choice or the
+  plugin changes. A failing installer degrades the module. Those files are not
+  covered by backups, `rollback` or `doctor`. A manual install of the plugin
+  blocks the module until its `source` line is removed.
+- Module check hooks now also run for modules whose software comes only from a
+  fallback, so a module can finish its setup after the clone.
 
 ## [0.10.0] - 2026-11-28
 
