@@ -44,7 +44,9 @@ check fails closed); keep "Require approval for all outside collaborators"
 enabled in the repo's Actions settings.
 Everything else stays GitHub-hosted, each with a reason in its workflow:
 macOS jobs need macOS, the `e2e.yml` distro matrix wants clean hosts,
-`release.yml` holds the release secrets, `fallback-tags.yml` is a nightly cron.
+`release.yml` holds the release secrets, `fallback-tags.yml` is a nightly cron,
+`dependabot-review.yml` (requests the owner as reviewer on Dependabot PRs)
+holds a write token and needs no checkout.
 There is no automatic offline fallback: with the runner offline its jobs wait
 in the queue, so switch `runs-on` back to `ubuntu-latest` if it stays down.
 Releases are tagged (`vX.Y.Z`, on a commit that is on `main`: `release.yml`
