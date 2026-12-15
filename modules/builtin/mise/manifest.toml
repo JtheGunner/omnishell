@@ -21,21 +21,21 @@ pacman = ["mise"]
 [[packages.fallback]]
 type = "release"
 repo = "https://github.com/jdx/mise"
-ref  = "v2026.12.5"
+ref  = "v2026.12.8"
 bin  = "mise"
 
 [[packages.fallback.assets]]
 os     = "linux"
 arch   = "amd64"
 url    = "https://github.com/jdx/mise/releases/download/{{.Ref}}/mise-{{.Ref}}-linux-x64-musl.tar.gz"
-sha256 = "1a1413b809cc756184053f8e589b3d92acbcae04e447946fc217b64d5d46ea1f"
+sha256 = "a1dd94dac6bb6cb9b4bd040b15b9654bd1c8ebc7340e65515684003e39b92c2d"
 member = "mise/bin/mise"
 
 [[packages.fallback.assets]]
 os     = "linux"
 arch   = "arm64"
 url    = "https://github.com/jdx/mise/releases/download/{{.Ref}}/mise-{{.Ref}}-linux-arm64-musl.tar.gz"
-sha256 = "257420de4374d9ff6510f7994517e5c89a49d9b70535e75890e3a4feef5681c8"
+sha256 = "15736c151bbf552ee88a425d04281dfaa68be686d0e2659409a90994ee7afd23"
 member = "mise/bin/mise"
 
 # mise ships no armv6 build.
@@ -44,14 +44,14 @@ os     = "linux"
 arch   = "arm"
 goarm  = "7"
 url    = "https://github.com/jdx/mise/releases/download/{{.Ref}}/mise-{{.Ref}}-linux-armv7-musl.tar.gz"
-sha256 = "46e88e1235de19ec57d4254469e338b64ac4fe71145158fabe39357bc335c4a6"
+sha256 = "e35f1dedf686853e8f7d90a3b782263edb8eb7ab587673b942512c8f7727f487"
 member = "mise/bin/mise"
 
 [[packages.fallback]]
 type = "git"
 repo = "https://github.com/jdx/mise.git"
 dest = "{{.VendorDir}}/mise"
-ref  = "v2026.12.5"
+ref  = "v2026.12.8"
 run  = ["cargo", "install", "--locked", "--path", "{{.VendorDir}}/mise", "--root", "{{.VendorDir}}"]
 requires = ["cargo>=1.95", "cmake"]
 
