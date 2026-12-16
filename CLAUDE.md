@@ -33,27 +33,24 @@ the real system, so only run it in a disposable environment.
 
 CI (`.github/workflows/ci.yml`) runs vet, race tests (with a coverage summary
 in the job output), lint, and `govulncheck` on every push/PR; a build job
-compiles on ubuntu+macos and runs `omnishell version`. `.github/dependabot.yml`
+compiles for ubuntu+macos and runs `omnishell version` on ubuntu. `.github/dependabot.yml`
 opens grouped weekly `gomod` / `github-actions` update PRs.
-`ci.yml` (`test`, `vuln`, the ubuntu `build` leg) and `docs-drift.yml` run on
+`ci.yml` (`test`, `vuln`, both `build` legs) and `docs-drift.yml` run on
 a local self-hosted Docker runner (labels `self-hosted, local, docker, debian`,
 ephemeral, one job at a time). The public repo and the runner's mounted Docker
 socket make fork code a host risk, so those jobs fall back to `ubuntu-latest`
 for every PR whose head repo is not this one (a deleted fork counts too, so the
 check fails closed); keep "Require approval for all outside collaborators"
 enabled in the repo's Actions settings.
-The macOS `build` leg of `ci.yml` runs on the self-hosted Mac (labels
-`self-hosted, macOS, ARM64`), except for fork and Dependabot PRs.
+The macOS `build` leg cross-compiles there with `GOOS=darwin`.
 Everything else stays GitHub-hosted, each with a reason in its workflow:
 the `e2e.yml` distro matrix wants clean hosts and its macOS job installs real
 packages,
 `release.yml` holds the release secrets, `fallback-tags.yml` is a nightly cron,
 `dependabot-review.yml` (requests the owner as reviewer on Dependabot PRs)
 holds a write token and needs no checkout.
-There is no automatic offline fallback: with a local runner offline its jobs
-wait in the queue. If it stays down, switch `runs-on` back to the hosted
-runner: `ubuntu-latest` for the Docker runner jobs, `macos-latest` for the
-macOS `build` leg.
+There is no automatic offline fallback: with the runner offline its jobs wait
+in the queue, so switch `runs-on` back to `ubuntu-latest` if it stays down.
 Releases are tagged (`vX.Y.Z`, on a commit that is on `main`: `release.yml`
 refuses any other tag) and built via GoReleaser (`.goreleaser.yaml`),
 which also pushes a formula to the `JtheGunner/homebrew-tap` repo (needs
