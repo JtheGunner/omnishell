@@ -39,12 +39,14 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
-    # The ubuntu leg uses the local runner (fork PRs excepted); macOS needs a
-    # GitHub-hosted macOS runner.
-    runs-on: ${{ matrix.os == 'macos-latest' && 'macos-latest' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted","local","docker","debian"]')) }}
+    # Both legs use local runners (fork PRs excepted; Dependabot PRs also stay
+    # off the Mac).
+    runs-on: ${{ matrix.os == 'macos-latest' && ((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted","local","docker","debian"]')) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
-        with: { go-version-file: go.mod }
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' || runner.os != 'macOS' }}
       - run: go build ./...
       - run: go run ./cmd/omnishell version
