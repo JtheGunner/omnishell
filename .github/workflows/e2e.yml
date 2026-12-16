@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: sh test/e2e/run.sh
   macos:
-    # GitHub-hosted on purpose: needs a macOS runner.
+    # GitHub-hosted on purpose: installs real packages, so it needs a disposable machine.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
