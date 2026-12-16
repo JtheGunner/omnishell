@@ -50,8 +50,10 @@ packages,
 `release.yml` holds the release secrets, `fallback-tags.yml` is a nightly cron,
 `dependabot-review.yml` (requests the owner as reviewer on Dependabot PRs)
 holds a write token and needs no checkout.
-There is no automatic offline fallback: with the runner offline its jobs wait
-in the queue, so switch `runs-on` back to `ubuntu-latest` if it stays down.
+There is no automatic offline fallback: with a local runner offline its jobs
+wait in the queue. If it stays down, switch `runs-on` back to the hosted
+runner: `ubuntu-latest` for the Docker runner jobs, `macos-latest` for the
+macOS `build` leg.
 Releases are tagged (`vX.Y.Z`, on a commit that is on `main`: `release.yml`
 refuses any other tag) and built via GoReleaser (`.goreleaser.yaml`),
 which also pushes a formula to the `JtheGunner/homebrew-tap` repo (needs
