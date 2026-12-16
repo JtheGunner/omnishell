@@ -39,12 +39,16 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
-    # The ubuntu leg uses the local runner (fork PRs excepted); macOS needs a
-    # GitHub-hosted macOS runner.
-    runs-on: ${{ matrix.os == 'macos-latest' && 'macos-latest' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted","local","docker","debian"]')) }}
+    # Both legs run on the local Docker runner (fork PRs excepted). The macOS leg
+    # cross-compiles; e2e.yml runs the binary on macOS every night.
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted","local","docker","debian"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       - run: go build ./...
-      - run: go run ./cmd/omnishell version
+        env:
+          GOOS: ${{ matrix.os == 'macos-latest' && 'darwin' || 'linux' }}
+          GOARCH: ${{ matrix.os == 'macos-latest' && 'arm64' || 'amd64' }}
+      - if: matrix.os == 'ubuntu-latest'
+        run: go run ./cmd/omnishell version
