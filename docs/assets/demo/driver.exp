@@ -1,0 +1,71 @@
+#!/usr/bin/expect -f
+# Types the demo into a real bash. Exits non-zero as soon as a command fails or
+# a prompt does not appear. Runs inside the container, recorded by asciinema.
+
+set timeout 60
+set key_delay 60
+set prompt {\$ $}
+
+proc fail {message} {
+    set log [open /tmp/driver-error w]
+    puts $log $message
+    close $log
+    exit 1
+}
+
+proc wait_for {pattern what} {
+    expect {
+        -re $pattern {}
+        timeout { fail "timed out waiting for $what" }
+        eof { fail "the shell ended while waiting for $what" }
+    }
+}
+
+proc type_line {text} {
+    global key_delay
+    foreach key [split $text ""] {
+        send -- $key
+        after $key_delay
+        # Reading the echo here is what puts each key on screen one by one.
+        expect -re {.+} {}
+    }
+    after 400
+    send -- "\r"
+}
+
+proc check_status {command} {
+    set file [open /tmp/last-status]
+    set status [string trim [read $file]]
+    close $file
+    if {$status ne "0"} { fail "'$command' exited with status $status" }
+}
+
+proc run {command pause} {
+    global prompt
+    type_line $command
+    wait_for $prompt "the prompt after '$command'"
+    check_status $command
+    after $pause
+}
+
+set stty_init "rows $env(DEMO_ROWS) cols $env(DEMO_COLS)"
+spawn -noecho bash
+wait_for $prompt "the first prompt"
+after 1000
+
+run "omnishell init" 1600
+run "omnishell enable fzf" 1600
+
+type_line "omnishell apply"
+wait_for {Proceed\? \[y/N\]: $} "the apply confirmation"
+after 2000
+type_line "y"
+wait_for $prompt "the prompt after 'omnishell apply'"
+check_status "omnishell apply"
+after 2000
+
+run {exec $SHELL} 2000
+
+# A neutral escape sequence: without a last event the cast, and with it the SVG
+# loop, would end the moment the new prompt appears.
+send_user "\033\[0m"
