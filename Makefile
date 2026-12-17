@@ -5,6 +5,11 @@ LDFLAGS := -X github.com/JtheGunner/omnishell/internal/buildinfo.Version=$(shell
 
 ASSETS := build/assets
 
+# CI reads the same pin file. The linter is built and run with the Go toolchain
+# named in go.mod, because it cannot read export data from a newer Go release.
+GOLANGCI_LINT_VERSION = $(shell cat .golangci-lint-version)
+GO_MOD_VERSION = $(shell awk '$$1 == "go" { print $$2; exit }' go.mod)
+
 .PHONY: build test lint vet completions man dist-assets
 build:
 	go build -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/omnishell
@@ -13,7 +18,7 @@ test:
 vet:
 	go vet ./...
 lint:
-	golangci-lint run
+	GOTOOLCHAIN=go$(GO_MOD_VERSION) go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
 
 # Release assets: shell completions and man pages, generated from the command
 # tree with `go run` so no prebuilt binary is required. GoReleaser calls
