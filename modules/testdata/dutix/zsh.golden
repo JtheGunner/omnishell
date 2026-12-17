@@ -1,0 +1,4 @@
+# The generated script calls compdef, which exists only once compinit has run.
+if command -v dutix >/dev/null 2>&1 && (( ${+functions[compdef]} )); then
+  eval "$(dutix completion zsh)"
+fi

@@ -1,0 +1,16 @@
+platforms   = ["macos"]
+shells      = ["zsh", "bash"]
+after       = ["completion"]
+
+[module]
+id          = "dutix"
+name        = "dutix"
+description = "Manage the default apps for file extensions, UTIs and URL schemes from the command line (macOS)"
+homepage    = "https://github.com/jackchuka/dutix"
+version     = "1.0.0"
+schema      = 1
+
+# Fully qualified, so Homebrew finds it without a separate `brew tap`. The tap
+# belongs to the dutix author and the version is not pinned.
+[packages]
+brew   = ["jackchuka/tap/dutix"]

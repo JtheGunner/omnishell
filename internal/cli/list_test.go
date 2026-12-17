@@ -109,6 +109,17 @@ func TestListWithoutConfigIsNotAnError(t *testing.T) {
 	}
 }
 
+func TestListShowsBuiltinDutix(t *testing.T) {
+	setupModuleCLITest(t)
+	var out, errb bytes.Buffer
+	if code := cli.Execute([]string{"list"}, &out, &errb); code != 0 {
+		t.Fatalf("list exit %d: %s", code, errb.String())
+	}
+	if findRow(out.String(), "dutix") == "" {
+		t.Fatalf("no dutix row:\n%s", out.String())
+	}
+}
+
 func findRow(table, id string) string {
 	for _, l := range strings.Split(table, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(l), id) {

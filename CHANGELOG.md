@@ -4,6 +4,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `dutix` module (macOS only; zsh, bash): installs
+  [dutix](https://github.com/jackchuka/dutix), a command-line tool that manages
+  the default apps for file extensions, UTIs and URL schemes, and loads its tab
+  completion when the `completion` module is active. It comes from the author's
+  third-party Homebrew tap `jackchuka/tap` (`jackchuka/tap/dutix`) and is not
+  pinned to a version. On Linux `apply` skips the module.
+
 ## [0.11.0] - 2026-11-28
 
 ### Added

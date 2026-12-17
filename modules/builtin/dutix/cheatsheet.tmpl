@@ -1,0 +1,5 @@
+- `dutix targets show md` — show the default app for a file extension, UTI or URL scheme
+- `dutix apps show Safari` — show which content types and URL schemes an app supports
+- `dutix set TextEdit --extensions txt,md --dry-run` — preview a new default app; without `--dry-run` it asks and then applies it (`--utis` and `--schemes` work the same way)
+- `dutix export > defaults.yaml` — save the defaults you chose; `dutix apply defaults.yaml` restores them, e.g. on another Mac
+- `Tab` — completes `dutix` commands and flags; needs the `completion` module{{ if eq .Shell "bash" }} and Bash 4.2 or newer{{ end }}
