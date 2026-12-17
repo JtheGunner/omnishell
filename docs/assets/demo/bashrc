@@ -1,0 +1,3 @@
+PS1='\[\e[1;32m\]\w\[\e[0m\] $ '
+# Lets driver.exp see each command's exit status without showing it on screen.
+PROMPT_COMMAND='echo $? > /tmp/last-status'

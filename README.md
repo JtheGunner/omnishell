@@ -17,6 +17,8 @@ One `config.toml` lists the modules you want; `omnishell apply` installs, render
 
 <a href="https://www.producthunt.com/products/omnishell?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-omnishell" target="_blank" rel="noopener noreferrer"><img alt="omnishell - Modular, declarative, reversible terminal configuration | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1334552&amp;theme=light&amp;t=1795870899595"></a>
 
+<img src="docs/assets/demo/omnishell-demo.svg" alt="Animated terminal demo: omnishell init creates the config and hooks it into bash, omnishell enable fzf enables the fzf module, omnishell apply shows its plan and installs fzf after the answer y, and exec $SHELL opens the new shell" width="800">
+
 </div>
 
 ---
