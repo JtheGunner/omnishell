@@ -20,7 +20,7 @@ docs/design-decisions.md.
 make build   # go build with version ldflags -> ./omnishell
 make test    # go test ./... -race -count=1
 make vet     # go vet ./...
-make lint    # golangci-lint run (CI uses golangci-lint-action v9, config v2.13)
+make lint    # golangci-lint as pinned in .golangci-lint-version (same as CI), run with go.mod's Go toolchain
 ```
 
 Run a single test: `go test ./internal/engine/... -run TestApply_Foo -v`
