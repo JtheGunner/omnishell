@@ -1,0 +1,4 @@
+# The generated script needs this bash-completion helper when Tab is pressed.
+if command -v dutix >/dev/null 2>&1 && declare -F _get_comp_words_by_ref >/dev/null 2>&1; then
+  eval "$(dutix completion bash)"
+fi
