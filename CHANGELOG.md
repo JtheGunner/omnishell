@@ -44,10 +44,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   pinned to a version. On Linux `apply` skips the module.
 
 ### Changed
-- A git fallback `ref` must name a tag or branch: refs starting with `refs/`,
-  `pull/`, `merge-requests/` or `changes/` and hexadecimal object ids (7 to 64
-  digits) are rejected in manifests. `apply` updates a pinned clone by
-  fetching `refs/tags/<ref>`, then `refs/heads/<ref>` if the remote has no such tag.
+- The `ref` of a fallback (`git` and `release`) must name a tag or branch: refs
+  starting with `refs/`, `pull/`, `merge-requests/` or `changes/` and hexadecimal
+  object ids (7 to 64 digits) are rejected in manifests. So are refs longer than
+  128 characters and refs with `..` or an empty or `.` path segment.
+- `apply` updates a pinned git clone by fetching `refs/tags/<ref>`, then
+  `refs/heads/<ref>` if the remote has no such tag.
 - `omnishell doctor` compares each registry module's folder with the hashes in
   its `.registry.toml` and reports changed, missing and additional files and a
   changed execute permission as drift (exit 3). `doctor --fix` points to
