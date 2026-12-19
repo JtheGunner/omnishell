@@ -8,6 +8,8 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"syscall"
 
 	"github.com/JtheGunner/omnishell/internal/atomicfile"
 )
@@ -97,4 +99,49 @@ func (s State) save(path string) error {
 		return fmt.Errorf("%w: %s", ErrState, err)
 	}
 	return nil
+}
+
+// recordSequence raises the stored sequence for url to seq under an exclusive
+// inter-process lock. The state is reloaded from disk while the lock is held,
+// so a concurrent run that stored a higher value is never overwritten: a lower
+// seq is refused with ErrStale, an equal one is accepted without a write.
+func recordSequence(statePath, url string, seq int64) error {
+	unlock, err := lockState(statePath)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
+	state, err := LoadState(statePath)
+	if err != nil {
+		return err
+	}
+	last, seen := state.Sequence(url)
+	if seen && seq < last {
+		return fmt.Errorf("%w: sequence %d is lower than the last seen %d", ErrStale, seq, last)
+	}
+	if seen && seq == last {
+		return nil
+	}
+	return state.withSequence(url, seq).save(statePath)
+}
+
+// lockState takes an exclusive flock on a lock file next to the state file and
+// returns the function that releases it.
+func lockState(statePath string) (func(), error) {
+	if err := os.MkdirAll(filepath.Dir(statePath), 0o755); err != nil {
+		return nil, fmt.Errorf("%w: %s", ErrState, err)
+	}
+	f, err := os.OpenFile(statePath+".lock", os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s", ErrState, err)
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		_ = f.Close()
+		return nil, fmt.Errorf("%w: lock: %s", ErrState, err)
+	}
+	return func() {
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		_ = f.Close()
+	}, nil
 }

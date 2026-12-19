@@ -242,6 +242,45 @@ func TestFetchIndexSequenceProtection(t *testing.T) {
 	}
 }
 
+// bumpingClient writes a higher sequence into the state file while the index
+// is being downloaded, like a concurrent run that finished first.
+type bumpingClient struct {
+	*fakeClient
+	statePath string
+	bumped    bool
+}
+
+func (b *bumpingClient) Do(req *http.Request) (*http.Response, error) {
+	if !b.bumped && strings.HasSuffix(req.URL.Path, "index.toml.sig") {
+		b.bumped = true
+		data := "{\"version\":1,\"registries\":{\"" + registryURL + "\":{\"sequence\":7}}}"
+		if err := os.WriteFile(b.statePath, []byte(data), 0o600); err != nil {
+			return nil, err
+		}
+	}
+	return b.fakeClient.Do(req)
+}
+
+func TestFetchIndexConcurrentRunCannotLowerStoredSequence(t *testing.T) {
+	fx := newFixture(t)
+	if _, err := fx.fetch(fx.client(goodIndex(5))); err != nil {
+		t.Fatal(err)
+	}
+	// This run loaded sequence 5 up front and fetches index 6; meanwhile
+	// another run stores 7. Saving 6 would re-open the replay window.
+	c := &bumpingClient{fakeClient: fx.client(goodIndex(6)), statePath: fx.statePath}
+	if _, err := fx.fetch(c); !errors.Is(err, registry.ErrStale) {
+		t.Fatalf("err = %v, want ErrStale", err)
+	}
+	st, err := registry.LoadState(fx.statePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seq, _ := st.Sequence(registryURL); seq != 7 {
+		t.Fatalf("stored sequence = %d, want 7", seq)
+	}
+}
+
 func TestFetchIndexKeepsOtherRegistriesInState(t *testing.T) {
 	fx := newFixture(t)
 	if err := os.WriteFile(fx.statePath, []byte(`{"version":1,"registries":{"https://other.example.com":{"sequence":3}}}`), 0o600); err != nil {

@@ -74,8 +74,9 @@ func FetchIndex(ctx context.Context, client HTTPClient, src Source, statePath st
 		return Index{}, signatureErr("no public key pinned for %s", src.URL)
 	}
 
-	state, err := LoadState(statePath)
-	if err != nil {
+	// Fail before any network traffic when the state file is unusable. The
+	// stale-sequence decision itself is made later under the lock.
+	if _, err := LoadState(statePath); err != nil {
 		return Index{}, err
 	}
 
@@ -102,14 +103,8 @@ func FetchIndex(ctx context.Context, client HTTPClient, src Source, statePath st
 	if !now.Before(idx.Expires) {
 		return Index{}, fmt.Errorf("%w: expired at %s", ErrExpired, idx.Expires.UTC().Format(time.RFC3339))
 	}
-	if last, ok := state.Sequence(src.URL); ok && idx.Sequence < last {
-		return Index{}, fmt.Errorf("%w: sequence %d is lower than the last seen %d", ErrStale, idx.Sequence, last)
-	}
-
-	if last, ok := state.Sequence(src.URL); !ok || idx.Sequence > last {
-		if err := state.withSequence(src.URL, idx.Sequence).save(statePath); err != nil {
-			return Index{}, err
-		}
+	if err := recordSequence(statePath, src.URL, idx.Sequence); err != nil {
+		return Index{}, err
 	}
 	return idx, nil
 }
