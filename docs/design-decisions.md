@@ -224,9 +224,13 @@ and `omnishell registry install` with its preview. `registry update` and the
   every non-graphic or Default_Ignorable code point, unusual spaces, invalid
   UTF-8). Each content line is printed behind a line-number gutter
   (`   12 | ...`), so a file cannot forge a header, footer or "will run"
-  verdict; strings from the index or manifest in omnishell's own lines are
-  escaped to one line, and error messages and the confirmation question are
-  escaped the same way. Versions must match `[0-9A-Za-z][0-9A-Za-z.+-]*`, at
+  verdict. Rows are hard-wrapped at 80 display columns whatever the real
+  terminal width is (a terminal's own wrap would start a row at column 0 and
+  could hide a forged line there); every continuation row repeats the gutter
+  without a number, and the per-file warning also counts lines longer than the
+  content width (72) and runs of 20 or more spaces. Strings from the index or
+  manifest in omnishell's own lines are escaped to one line and wrapped the
+  same way; error messages and the confirmation question are escaped as well. Versions must match `[0-9A-Za-z][0-9A-Za-z.+-]*`, at
   most 64 characters (`module.ValidVersion`); the index parser rejects others
   (`registry.ErrVersion`). The manifest must name the requested id and the
   index's version.

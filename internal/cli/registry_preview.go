@@ -3,11 +3,36 @@ package cli
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/rivo/uniseg"
+
 	"github.com/JtheGunner/omnishell/internal/module"
 )
+
+const (
+	// previewWidth is the fixed display width the preview wraps at, whatever
+	// the real terminal width is. A row that a terminal wraps by itself would
+	// start at column 0 and could hide a forged line there, so omnishell wraps
+	// first, at a width that fits a classic 80 column terminal.
+	previewWidth = 80
+	// previewMinContent is the narrowest content column a wrapped line gets.
+	previewMinContent = 20
+	// previewContentWidth is the content width of a file line behind its gutter.
+	previewContentWidth = previewWidth - len(gutterFirst)
+	// tabWidth is what a tab counts as when measuring a row: the most it can
+	// expand to, so the measured width never underestimates the real one.
+	tabWidth = 8
+	// longSpaceRun is the length of a run of spaces that gets flagged.
+	longSpaceRun = 20
+
+	gutterFirst = "    1 | " // width reference for the numbered gutter
+	gutterCont  = "      | " // continuation rows: same width, no line number
+)
+
+var spaceRunRe = regexp.MustCompile(" {" + fmt.Sprint(longSpaceRun) + ",}")
 
 // previewFile is one extracted file as read from disk for the preview.
 type previewFile struct {
@@ -38,24 +63,92 @@ func (p installPreview) hooksAndFallbacks() (hooks []string, fallbacks int) {
 	return hooks, len(p.Manifest.Packages.Fallback)
 }
 
+// previewWriter prints preview rows. Every row that carries text from the
+// registry is hard-wrapped at previewWidth, and each continuation row starts
+// with gutterCont, so no terminal wrap can produce a row that looks like one of
+// omnishell's own.
+type previewWriter struct{ w io.Writer }
+
+func (p previewWriter) raw(format string, args ...any) {
+	_, _ = fmt.Fprintf(p.w, format, args...)
+}
+
+// wrapped prints prefix followed by text, wrapped to previewWidth columns.
+func (p previewWriter) wrapped(prefix, text string) {
+	avail := previewWidth - displayWidth(prefix)
+	if avail < previewMinContent {
+		avail = previewMinContent
+	}
+	for i, row := range wrapRows(text, avail) {
+		if i == 0 {
+			p.raw("%s%s\n", prefix, row)
+			continue
+		}
+		p.raw("%s%s\n", gutterCont, row)
+	}
+}
+
+// clusterWidth is the display width of one grapheme cluster; a tab counts as
+// its widest expansion.
+func clusterWidth(cluster string) int {
+	if cluster == "\t" {
+		return tabWidth
+	}
+	return uniseg.StringWidth(cluster)
+}
+
+func displayWidth(s string) int {
+	n := 0
+	g := uniseg.NewGraphemes(s)
+	for g.Next() {
+		n += clusterWidth(g.Str())
+	}
+	return n
+}
+
+// wrapRows splits s into rows of at most width display columns (a single
+// cluster wider than width gets a row of its own). It always returns at least
+// one row.
+func wrapRows(s string, width int) []string {
+	var (
+		rows []string
+		cur  strings.Builder
+		col  int
+	)
+	g := uniseg.NewGraphemes(s)
+	for g.Next() {
+		cluster := g.Str()
+		w := clusterWidth(cluster)
+		if col > 0 && col+w > width {
+			rows = append(rows, cur.String())
+			cur.Reset()
+			col = 0
+		}
+		cur.WriteString(cluster)
+		col += w
+	}
+	return append(rows, cur.String())
+}
+
 // printPreview writes the install preview. Every string that comes from the
-// registry goes through Escape; template and hook files are printed in full.
+// registry goes through Escape; template and hook files are printed in full,
+// each line behind a numbered gutter.
 func printPreview(w io.Writer, p installPreview) {
+	out := previewWriter{w}
 	esc := escapeInline
 	m := p.Manifest
-	pf := func(format string, args ...any) { _, _ = fmt.Fprintf(w, format, args...) }
 
-	pf("Module:    %s %s\n", esc(m.Module.ID), esc(p.Version))
+	out.wrapped("Module:    ", esc(m.Module.ID)+" "+esc(p.Version))
 	if m.Module.Name != "" {
-		pf("Name:      %s\n", esc(m.Module.Name))
+		out.wrapped("Name:      ", esc(m.Module.Name))
 	}
 	if m.Module.Description != "" {
-		pf("About:     %s\n", esc(m.Module.Description))
+		out.wrapped("About:     ", esc(m.Module.Description))
 	}
-	pf("Registry:  %s (%s)\n", esc(p.RegistryName), esc(p.RegistryURL))
-	pf("Archive:   sha256 %s\n", p.ArchiveSHA)
+	out.wrapped("Registry:  ", esc(p.RegistryName)+" ("+esc(p.RegistryURL)+")")
+	out.wrapped("Archive:   ", "sha256 "+p.ArchiveSHA)
 
-	pf("\nPackages (installed by your package manager when you apply):\n")
+	out.raw("\nPackages (installed by your package manager when you apply):\n")
 	managers := []struct {
 		name string
 		list []string
@@ -69,10 +162,10 @@ func printPreview(w io.Writer, p installPreview) {
 			continue
 		}
 		hasPackages = true
-		pf("  %-7s %s\n", mg.name, esc(strings.Join(mg.list, ", ")))
+		out.wrapped(fmt.Sprintf("  %-7s ", mg.name), esc(strings.Join(mg.list, ", ")))
 	}
 	if !hasPackages {
-		pf("  none\n")
+		out.raw("  none\n")
 	}
 
 	hooks, fallbackCount := p.hooksAndFallbacks()
@@ -81,34 +174,34 @@ func printPreview(w io.Writer, p installPreview) {
 		verdict = "WILL RUN on apply (--allow-hooks)"
 	}
 
-	pf("\nFallbacks (clone or download and build code, %s):\n", verdict)
+	out.raw("\nFallbacks (clone or download and build code, %s):\n", verdict)
 	if fallbackCount == 0 {
-		pf("  none\n")
+		out.raw("  none\n")
 	}
 	for i, fb := range m.Packages.Fallback {
-		pf("  [%d] type=%s\n", i+1, esc(orDefault(fb.Type, "git")))
-		printField(w, "repo", fb.Repo)
-		printField(w, "ref", fb.Ref)
-		printField(w, "dest", fb.Dest)
-		printField(w, "bin", fb.Bin)
-		printField(w, "run", strings.Join(fb.Run, " "))
-		printField(w, "requires", strings.Join(fb.Requires, ", "))
-		printField(w, "replaces", strings.Join(fb.Replaces, ", "))
+		out.wrapped(fmt.Sprintf("  [%d] ", i+1), "type="+esc(orDefault(fb.Type, "git")))
+		printField(out, "repo", fb.Repo)
+		printField(out, "ref", fb.Ref)
+		printField(out, "dest", fb.Dest)
+		printField(out, "bin", fb.Bin)
+		printField(out, "run", strings.Join(fb.Run, " "))
+		printField(out, "requires", strings.Join(fb.Requires, ", "))
+		printField(out, "replaces", strings.Join(fb.Replaces, ", "))
 		for _, a := range fb.Assets {
-			printField(w, "asset", fmt.Sprintf("%s/%s %s sha256 %s", a.OS, a.Arch, a.URL, a.SHA256))
+			printField(out, "asset", fmt.Sprintf("%s/%s %s sha256 %s", a.OS, a.Arch, a.URL, a.SHA256))
 		}
 	}
 
-	pf("\nHooks (scripts run on apply, %s):\n", verdict)
+	out.raw("\nHooks (scripts run on apply, %s):\n", verdict)
 	if len(hooks) == 0 {
-		pf("  none\n")
+		out.raw("  none\n")
 	}
 	for _, h := range hooks {
-		pf("  %s\n", esc(h))
+		out.wrapped("  ", esc(h))
 	}
 
 	if p.AllowHooks && (len(hooks) > 0 || fallbackCount > 0) {
-		pf("\nWARNING: --allow-hooks lets this module run the code above with your\n" +
+		out.raw("\nWARNING: --allow-hooks lets this module run the code above with your\n" +
 			"privileges (and sudo, if a script asks for it). This is no sandbox: the\n" +
 			"only protection is that you read it now.\n")
 	}
@@ -116,30 +209,55 @@ func printPreview(w io.Writer, p installPreview) {
 	files := append([]previewFile(nil), p.Files...)
 	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
 	for _, f := range files {
-		text, count := Escape(string(f.Content))
-		mode := ""
-		if f.Executable {
-			mode = ", executable"
-		}
-		pf("\n===== %s (%d bytes%s) =====\n", esc(f.Name), len(f.Content), mode)
-		if count > 0 {
-			pf("WARNING: %s contains %d control, invisible or invalid characters, shown as escapes below.\n", esc(f.Name), count)
-		}
-		// Every content line sits behind a gutter that content cannot forge, so
-		// a line of the file can never pass for a header, footer or verdict.
-		for i, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
-			pf("%5d | %s\n", i+1, line)
-		}
-		pf("===== end of %s =====\n", esc(f.Name))
+		printFile(out, f)
 	}
-	pf("\n")
+	out.raw("\n")
 }
 
-func printField(w io.Writer, name, value string) {
+// printFile prints one file's header, warnings, numbered content and footer.
+func printFile(out previewWriter, f previewFile) {
+	text, count := Escape(string(f.Content))
+	name := escapeInline(f.Name)
+	mode := ""
+	if f.Executable {
+		mode = ", executable"
+	}
+	out.raw("\n")
+	out.wrapped("===== ", fmt.Sprintf("%s (%d bytes%s) =====", name, len(f.Content), mode))
+	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	if count > 0 {
+		out.wrapped("WARNING: ", fmt.Sprintf("%s contains %d control, invisible or invalid characters, shown as escapes below.", name, count))
+	}
+	long, runs := 0, len(spaceRunRe.FindAllString(text, -1))
+	for _, line := range lines {
+		if displayWidth(line) > previewContentWidth {
+			long++
+		}
+	}
+	if long > 0 || runs > 0 {
+		out.wrapped("WARNING: ", fmt.Sprintf("%s has %d lines longer than %d columns (wrapped below) and %d runs of %d or more spaces.",
+			name, long, previewContentWidth, runs, longSpaceRun))
+	}
+	// Every content row sits behind a gutter that content cannot forge, so a
+	// line of the file can never pass for a header, footer or verdict, however
+	// long it is.
+	for i, line := range lines {
+		for j, row := range wrapRows(line, previewContentWidth) {
+			if j == 0 {
+				out.raw("%5d | %s\n", i+1, row)
+				continue
+			}
+			out.raw("%s%s\n", gutterCont, row)
+		}
+	}
+	out.wrapped("===== ", "end of "+name+" =====")
+}
+
+func printField(out previewWriter, name, value string) {
 	if value == "" {
 		return
 	}
-	_, _ = fmt.Fprintf(w, "      %-9s %s\n", name+":", escapeInline(value))
+	out.wrapped(fmt.Sprintf("      %-9s ", name+":"), escapeInline(value))
 }
 
 // escapeInline escapes s for a single line of omnishell's own output: besides
