@@ -136,7 +136,7 @@ func TestUpdateGitFallbackFetchesChecksOutAndRebuilds(t *testing.T) {
 	}
 	want := []string{
 		"git -C " + dest + " status --porcelain --untracked-files=no",
-		"git -C " + dest + " fetch --depth 1 https://example.com/fzf.git v2",
+		"git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2",
 		"git -C " + dest + " -c advice.detachedHead=false checkout --detach FETCH_HEAD",
 		filepath.Join(dest, "install") + " --bin",
 	}
@@ -160,8 +160,9 @@ func TestUpdateGitFallbackLeavesAModifiedCloneAlone(t *testing.T) {
 
 func TestUpdateGitFallbackFetchFailureStopsBeforeTheBuild(t *testing.T) {
 	vendor, dest := populatedClone(t)
-	fetch := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git v2"
-	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{fetch: {Err: errors.New("network down")}}}
+	fetch := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2"
+	heads := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/heads/v2"
+	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{fetch: {Err: errors.New("network down")}, heads: {Err: errors.New("network down")}}}
 	if _, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r); err == nil || !strings.Contains(err.Error(), "network down") {
 		t.Fatalf("err = %v, want the fetch error", err)
 	}
@@ -213,5 +214,47 @@ func TestUpdateGitFallbackNeverRunsGitInADirectoryThatIsNotAClone(t *testing.T) 
 	}
 	if len(r.Calls) != 0 {
 		t.Fatalf("git must not run in a directory that is not a clone (it could reach an enclosing repository): %v", r.Calls)
+	}
+}
+
+func TestUpdateGitFallbackFallsBackToABranchWhenNoTagMatches(t *testing.T) {
+	vendor, dest := populatedClone(t)
+	tag := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2"
+	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("couldn't find remote ref")}}}
+	if _, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r); err != nil {
+		t.Fatalf("UpdateGitFallback: %v", err)
+	}
+	want := []string{
+		"git -C " + dest + " status --porcelain --untracked-files=no",
+		tag,
+		"git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/heads/v2",
+		"git -C " + dest + " -c advice.detachedHead=false checkout --detach FETCH_HEAD",
+		filepath.Join(dest, "install") + " --bin",
+	}
+	if strings.Join(r.Calls, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("calls:\n%s\nwant:\n%s", strings.Join(r.Calls, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestUpdateGitFallbackNamesBothAttemptsWhenTheRefResolvesNowhere(t *testing.T) {
+	vendor, dest := populatedClone(t)
+	base := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git "
+	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{
+		base + "refs/tags/v2":  {Err: errors.New("no such tag")},
+		base + "refs/heads/v2": {Err: errors.New("no such branch")},
+	}}
+	_, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r)
+	if err == nil {
+		t.Fatal("want an error")
+	}
+	for _, part := range []string{"v2", "refs/tags/v2", "refs/heads/v2", "no such tag", "no such branch"} {
+		if !strings.Contains(err.Error(), part) {
+			t.Errorf("error %q lacks %q", err, part)
+		}
+	}
+	for _, c := range r.Calls {
+		if strings.Contains(c, "checkout") || strings.Contains(c, "install --bin") {
+			t.Fatalf("nothing may run after a failed fetch: %v", r.Calls)
+		}
 	}
 }

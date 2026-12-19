@@ -543,7 +543,7 @@ func TestEngineDoesNotDependOnRegistryFetchCode(t *testing.T) {
 // A new version that only changes the ref to a path-steering form is rejected
 // by the manifest check; the installed module and its approval stay as they are.
 func TestRegistryUpdateRejectsPathSteeringRef(t *testing.T) {
-	for _, ref := range []string{"../x", "a/../b", "a//b", "./x", "-x", "a b"} {
+	for _, ref := range []string{"../x", "a/../b", "a//b", "./x", "-x", "a b", "deadbeef", "refs/pull/1/head"} {
 		s := newRegServer(t, regURL)
 		s.add("greeter", "1.0.0", fallbackArchive(t, "1.0.0", gitFallback("v1", `["make"]`)), "")
 		env := setupRegistryTest(t, map[string]*regServer{"team": s})

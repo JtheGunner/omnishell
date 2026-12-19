@@ -127,10 +127,8 @@ func UpdateGitFallback(fb module.Fallback, ctx FallbackContext, r Runner) (strin
 	if strings.TrimSpace(string(out)) != "" {
 		return dest, ErrCloneModified
 	}
-	// Fetch from the repository the manifest names, not from whatever origin the
-	// clone happens to carry.
-	if _, err := r.Run("git", "-C", dest, "fetch", "--depth", "1", fb.Repo, fb.Ref); err != nil {
-		return "", fmt.Errorf("git fetch %s: %w", fb.Ref, err)
+	if err := fetchRef(dest, fb, r); err != nil {
+		return "", err
 	}
 	if _, err := r.Run("git", "-C", dest, "-c", "advice.detachedHead=false", "checkout", "--detach", "FETCH_HEAD"); err != nil {
 		return "", fmt.Errorf("git checkout %s: %w", fb.Ref, err)
@@ -139,6 +137,21 @@ func UpdateGitFallback(fb module.Fallback, ctx FallbackContext, r Runner) (strin
 		return "", err
 	}
 	return dest, nil
+}
+
+// fetchRef fetches fb.Ref into dest the way `git clone --branch` resolves it:
+// as a tag first, then as a branch. It fetches from the repository the manifest
+// names, not from whatever origin the clone happens to carry. The common tag
+// case costs one git call.
+func fetchRef(dest string, fb module.Fallback, r Runner) error {
+	_, tagErr := r.Run("git", "-C", dest, "fetch", "--depth", "1", fb.Repo, "refs/tags/"+fb.Ref)
+	if tagErr == nil {
+		return nil
+	}
+	if _, headErr := r.Run("git", "-C", dest, "fetch", "--depth", "1", fb.Repo, "refs/heads/"+fb.Ref); headErr != nil {
+		return fmt.Errorf("git fetch %[1]s: neither refs/tags/%[1]s (%[2]w) nor refs/heads/%[1]s (%[3]v) could be fetched", fb.Ref, tagErr, headErr)
+	}
+	return nil
 }
 
 // runFallbackBuild runs fb.Run, if set, with every element rendered as a

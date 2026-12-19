@@ -166,7 +166,9 @@ func TestValidateManifestAcceptsFallbackWithoutRef(t *testing.T) {
 func TestValidateManifestRejectsUnsafeFallbackRef(t *testing.T) {
 	bad := []string{"--upload-pack=evil", "-v1", "v1 2", "v1;rm", "$(x)",
 		"../x", "a/../b", "a//b", "./x", "a/./b", "a/", "/a", "a..b", "a\\b", "a\tb", "a\nb",
-		"a:b", "a@b", "a?b", "a#b", "a%2e%2eb", strings.Repeat("a", 129)}
+		"a:b", "a@b", "a?b", "a#b", "a%2e%2eb", strings.Repeat("a", 129),
+		"refs/pull/1/head", "refs/heads/main", "refs/tags/v1", "pull/1/head", "merge-requests/2/head", "changes/12/3/1",
+		"deadbeef", "DEADBEEF", "1234567", strings.Repeat("a", 40), strings.Repeat("0", 64)}
 	for _, ref := range bad {
 		if err := module.ValidateManifest(manifestWithRef(t, ref)); err == nil {
 			t.Errorf("ref %q must be rejected", ref)
@@ -175,7 +177,7 @@ func TestValidateManifestRejectsUnsafeFallbackRef(t *testing.T) {
 }
 
 func TestValidateManifestAcceptsSaneFallbackRefs(t *testing.T) {
-	for _, ref := range []string{"v1.0.0", "main", "release/1.2", "v0.4.0-devel3", "1.2.3+build", strings.Repeat("a", 40), strings.Repeat("a", 128)} {
+	for _, ref := range []string{"v1.0.0", "main", "release/1.2", "v0.4.0-devel3", "1.2.3+build", "2024", "123456", "deadbee-1", "pull", "refs-v1", "pulls/1", "releases/pull/1", strings.Repeat("a", 65), strings.Repeat("a", 128)} {
 		if err := module.ValidateManifest(manifestWithRef(t, ref)); err != nil {
 			t.Errorf("ref %q must be accepted: %v", ref, err)
 		}
