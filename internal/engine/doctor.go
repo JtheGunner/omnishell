@@ -244,6 +244,9 @@ func (e Engine) Doctor(cfg config.Config, cfgPath, lockPath string) (DoctorRepor
 		add(SeverityNotice, "malformed-module:"+m, "user module dir skipped: "+m)
 	}
 
+	// 7d. Registry modules: folder compared with the install-time hashes.
+	e.checkRegistryModules(add)
+
 	// 8. Per enabled module: config changed since the last apply.
 	for _, id := range enabledIDs {
 		mp, ok := plan.Modules[id]

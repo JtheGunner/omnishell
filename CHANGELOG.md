@@ -20,6 +20,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   third-party Homebrew tap `jackchuka/tap` (`jackchuka/tap/dutix`) and is not
   pinned to a version. On Linux `apply` skips the module.
 
+### Changed
+- `omnishell doctor` compares each registry module's folder with the hashes in
+  its `.registry.toml` and reports changed, missing and additional files and a
+  changed execute permission as drift (exit 3). `doctor --fix` points to
+  `omnishell registry install` for it.
+
 ### Fixed
 - `config sync --write` no longer removes or separates the comment lines
   directly above the table that follows a removed or extended module table.

@@ -20,7 +20,8 @@ func newDoctorCmd() *cobra.Command {
 With --fix, repair the drift that a re-apply resolves (a missing or stale
 init file, a missing rc source line, orphaned lockfile entries). A
 hand-edited init file and missing packages are never touched automatically —
-those need 'omnishell apply' (or 'apply --force') run by hand.`,
+those need 'omnishell apply' (or 'apply --force') run by hand. A registry
+module that differs from its install record needs 'omnishell registry install'.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			fix, _ := cmd.Flags().GetBool("fix")
@@ -78,6 +79,13 @@ func runDoctor(cmd *cobra.Command, fix, yes bool) error {
 				break
 			}
 		}
+		if n := countRegistryDrift(blocked); n > 0 {
+			// apply does not restore a module folder; reinstalling does.
+			hint = "reinstall the changed registry module with 'omnishell registry install'"
+			if n < len(blocked) {
+				hint += ", then run 'omnishell apply' for the rest"
+			}
+		}
 		_, _ = fmt.Fprintf(errOut, "cannot auto-fix: %s — %s\n", strings.Join(codeList(blocked), ", "), hint)
 		return errDrift
 	}
@@ -108,6 +116,16 @@ func printFindings(out io.Writer, rep engine.DoctorReport) {
 	for _, f := range rep.Findings {
 		_, _ = fmt.Fprintf(out, "[%s] %s  %s\n", f.Severity, f.Code, f.Message)
 	}
+}
+
+func countRegistryDrift(fs []engine.Finding) int {
+	n := 0
+	for _, f := range fs {
+		if engine.IsRegistryDrift(f) {
+			n++
+		}
+	}
+	return n
 }
 
 func codeList(fs []engine.Finding) []string {
