@@ -210,6 +210,13 @@ files matters more than any single file:
    `internal/tui/testdata`; regenerate them with
    `go test ./internal/tui -run Golden -update` and review the diff by eye.
 
+12. **`internal/registry`** — verifies a remote registry's signed `index.toml`
+   (`FetchIndex`, injectable `HTTPClient`; design in docs/design-decisions.md).
+   The signature is checked before parsing; `registry-state.json` (last seen
+   `sequence` per URL) is written via `atomicfile` only after all checks pass,
+   an unreadable file aborts, and it is never part of a `backup.Session`.
+   It imports neither `cli` nor `engine`; no command uses it yet.
+
 ### Key invariants to preserve when touching engine/apply code
 
 - Nothing touches the real system except `apply`, `remove`, `uninstall` (and
