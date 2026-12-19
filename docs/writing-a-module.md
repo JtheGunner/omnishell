@@ -383,6 +383,22 @@ omnishell apply
 exec $SHELL
 ```
 
+## Distributing a module through a registry
+
+A module folder is also the unit a registry serves: pack `manifest.toml`,
+`*.tmpl` and `hooks/*` (no other files, no subfolders, no links) into a
+`.tar.gz` and list it in the registry's signed index (see
+[registry-signing.md](registry-signing.md)). The manifest's `module.id` and
+`module.version` must equal the index entry. Users run
+`omnishell registry install <id>` and see the full text of every file before
+confirming, with control characters and invisible Unicode shown as escapes, so
+keep templates plain.
+
+Installed this way the module gets a `.registry.toml` and is treated as
+untrusted: its hooks and fallbacks run only if the user passed `--allow-hooks`
+(which is no sandbox). Make the snippet work without them, or say in the module
+description that it needs them.
+
 ## Testing your module
 
 ```sh

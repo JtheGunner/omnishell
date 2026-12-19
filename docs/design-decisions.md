@@ -85,15 +85,17 @@ not built. For how the features work, see the [README](../README.md),
   latest tag.
 - **Not covered:** background updates and module updates.
 
-## Remote module registry (proposal, partly implemented)
+## Remote module registry (`registry install` implemented; `update` and the `doctor` check pending)
 
 Modules come from the binary (built-in) and `~/.config/omnishell/modules/`.
 A remote registry would add a third source. A module's `zsh.tmpl` / `bash.tmpl`
 is shell code that runs in every new shell, so a registry is a code-distribution
 channel: authenticity and honesty about residual risk matter more than
-convenience. This section records the proposed design. Built so far: the
-`[registries]` config tables and `internal/registry`, which fetches the index and
-checks signature, expiry, sequence and content. Everything else is still proposal.
+convenience. This section records the design. Built so far: the
+`[registries]` config tables, `internal/registry` (fetches the index and checks
+signature, expiry, sequence and content), `internal/modarchive`, the hooks gate,
+and `omnishell registry install` with its preview. `registry update` and the
+`doctor` check are still proposal.
 
 - **Hosting:** this project operates no registry. A registry is any HTTPS
   location that serves a signed `index.toml` and one archive per module
@@ -197,6 +199,36 @@ checks signature, expiry, sequence and content. Everything else is still proposa
   hand-written local module, so the hooks gate and this check no longer apply to
   it. Rolling a module back to an older version is `registry install` of that
   version, not `rollback`.
+- **`registry install` as built** (`internal/cli/registry.go`):
+  `omnishell registry install <id>` fetches the verified index of every
+  registry in `[registries]` (`--registry <name-or-url>` limits it) and takes
+  the newest semantic version of the id (`--version <v>` picks one; versions
+  that cannot be ordered must be picked explicitly). If more than one registry
+  offers the id, it stops with exit 1 and lists them; there is no interactive
+  choice. It then downloads and checks the archive, extracts it once into a temp
+  folder next to the target (`modarchive.Extract`), prints the preview from
+  those files, asks, writes `.registry.toml` into the temp folder and swaps it
+  in (`modarchive.Install`). Nothing in `modules/` changes before the swap, so
+  a failed signature, checksum or extraction leaves existing folders alone.
+  Rules: a folder without a valid `.registry.toml` for the same registry URL is
+  never replaced; a built-in id needs `--override`; an older or incomparable
+  version than the installed one needs `--allow-downgrade`; the same version may
+  be installed again (repair) and replaces only a folder that has the matching
+  record; hooks and fallbacks run only with `--allow-hooks`, otherwise the
+  module is installed with `allow_hooks = false` and the preview says they will
+  not run. `--yes` skips only the confirmation and still prints the preview; it
+  never turns on `--allow-hooks`, `--override` or `--allow-downgrade`. Without
+  `--yes` the command needs a terminal on stdin and aborts before any network
+  access otherwise. The preview shows every extracted file in full, including
+  `manifest.toml` and hook scripts, escaped by `cli.Escape`. The manifest must
+  name the requested id and the index's version.
+- **Known gaps of `registry install`:** there is no command to remove a registry
+  module. Do it by hand: `omnishell disable <id>`, `omnishell apply`, then delete
+  `modules/<id>/`. A registry that is down or has an invalid signature stops the
+  command even if another registry would offer the id (use `--registry`). The
+  preview is a human check: it cannot tell harmless from harmful shell code, and
+  a local attacker who can write to `modules/` between preview and swap is out
+  of scope.
 - **Offline behaviour:** only `registry install` and `registry update` use the
   network. `apply`, `doctor` and the other commands read the local copy, so
   built-in and local modules behave as before without a network.
@@ -206,7 +238,8 @@ checks signature, expiry, sequence and content. Everything else is still proposa
 Suggested build order: signature, index and checksum verification as a
 standalone package, including the sequence state file; safe archive extraction;
 `registry install` with the preview, writing a user module with
-`.registry.toml`; the hooks gate and `doctor` check; `registry update`.
+`.registry.toml` (done); the hooks gate (done) and `doctor` check; `registry
+update`.
 
 ## Deferred ideas
 

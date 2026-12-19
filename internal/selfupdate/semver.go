@@ -6,6 +6,20 @@ import (
 	"strings"
 )
 
+// CompareVersions compares two semantic versions by precedence and returns -1,
+// 0 or 1. It fails when either side is not a semantic version.
+func CompareVersions(a, b string) (int, error) {
+	va, err := parseSemver(a)
+	if err != nil {
+		return 0, err
+	}
+	vb, err := parseSemver(b)
+	if err != nil {
+		return 0, err
+	}
+	return va.compare(vb), nil
+}
+
 // semver is a parsed semantic version. Build metadata is dropped because it
 // never takes part in precedence.
 type semver struct {

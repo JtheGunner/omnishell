@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `omnishell registry install <id>` installs a module from a pinned registry
+  after printing a preview of packages, fallbacks, hooks and the full text of
+  every file (control characters, invisible Unicode and invalid UTF-8 shown as
+  escapes, with a count per file). It writes `modules/<id>/` with a
+  `.registry.toml`, never overwrites a local module, needs `--override` for a
+  built-in id and `--allow-downgrade` for an older version, and runs hooks and
+  fallbacks only with `--allow-hooks` (no sandbox). `--registry` picks between
+  registries that offer the same id, `--version` picks a version, `--yes` skips
+  only the confirmation. Removing a registry module is manual (`disable`,
+  `apply`, delete the folder); `registry update` and the `doctor` check are not
+  part of this change.
 - A user module folder with a `.registry.toml` is recognised as a registry
   module. Without `allow_hooks` in its `[decisions]` table its hooks and
   fallbacks are dropped when the plan is computed; a malformed record skips the

@@ -37,6 +37,7 @@ func NewRootCmd(stdout, stderr io.Writer) *cobra.Command {
 	root.AddCommand(newRollbackCmd())
 	root.AddCommand(newSelfUpdateCmd())
 	root.AddCommand(newDocsCmd())
+	root.AddCommand(newRegistryCmd())
 	return root
 }
 

@@ -477,3 +477,18 @@ func TestRedirectResolver(t *testing.T) {
 		}
 	})
 }
+
+func TestCompareVersions(t *testing.T) {
+	for _, tc := range []struct {
+		a, b string
+		want int
+	}{{"1.2.0", "1.10.0", -1}, {"v2.0.0", "2.0.0", 0}, {"2.0.0", "2.0.0-rc.1", 1}} {
+		got, err := CompareVersions(tc.a, tc.b)
+		if err != nil || got != tc.want {
+			t.Errorf("CompareVersions(%q, %q) = %d, %v; want %d", tc.a, tc.b, got, err, tc.want)
+		}
+	}
+	if _, err := CompareVersions("1.0", "1.0.0"); err == nil {
+		t.Error("a non-semver version must be an error")
+	}
+}
