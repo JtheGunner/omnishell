@@ -131,7 +131,22 @@ type candidate struct {
 	mod  registry.Module
 }
 
+// escapedError renders its message through escapeInline, so no text that came
+// from a registry (index, manifest, HTTP errors) can forge terminal output. It
+// unwraps, so exit-code classification still sees the original error.
+type escapedError struct{ err error }
+
+func (e escapedError) Error() string { return escapeInline(e.err.Error()) }
+func (e escapedError) Unwrap() error { return e.err }
+
 func runRegistryInstall(cmd *cobra.Command, o registryInstallOptions) error {
+	if err := installFromRegistry(cmd, o); err != nil {
+		return escapedError{err}
+	}
+	return nil
+}
+
+func installFromRegistry(cmd *cobra.Command, o registryInstallOptions) error {
 	out := cmd.OutOrStdout()
 	errOut := cmd.ErrOrStderr()
 	deps := registryDeps
@@ -209,7 +224,7 @@ func runRegistryInstall(cmd *cobra.Command, o registryInstallOptions) error {
 		AllowHooks:   o.allowHooks,
 	})
 
-	if !o.yes && !promptFn(fmt.Sprintf("Install %s %s from %s?", o.id, c.mod.Version, c.name)) {
+	if !o.yes && !promptFn(fmt.Sprintf("Install %s %s from %s?", escapeInline(o.id), escapeInline(c.mod.Version), escapeInline(c.name))) {
 		return engine.ErrAborted
 	}
 
@@ -220,12 +235,12 @@ func runRegistryInstall(cmd *cobra.Command, o registryInstallOptions) error {
 		return fmt.Errorf("install %s: %w", o.id, err)
 	}
 
-	_, _ = fmt.Fprintf(out, "Installed %s %s in %s\n", o.id, c.mod.Version, target)
+	_, _ = fmt.Fprintf(out, "Installed %s %s in %s\n", escapeInline(o.id), escapeInline(c.mod.Version), escapeInline(target))
 	hooks, fallbacks := installPreview{Files: loaded, Manifest: mf}.hooksAndFallbacks()
 	if !o.allowHooks && (len(hooks) > 0 || fallbacks > 0) {
 		_, _ = fmt.Fprintln(out, "Its hooks and fallbacks will not run. Reinstall with --allow-hooks to let them run (no sandbox).")
 	}
-	_, _ = fmt.Fprintf(out, "Enable it with: omnishell enable %s\n", o.id)
+	_, _ = fmt.Fprintf(out, "Enable it with: omnishell enable %s\n", escapeInline(o.id))
 	return nil
 }
 

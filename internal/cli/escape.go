@@ -7,12 +7,15 @@ import (
 	"unicode/utf8"
 )
 
-// invisibleRunes are code points that render as nothing (or as a blank that
-// looks like something else) without being in the Unicode categories Cc, Cf,
-// Zs, Zl, Zp or Co: filler characters and the Braille blank.
-var invisibleRunes = map[rune]bool{
-	0x115F: true, 0x1160: true, 0x17B4: true, 0x17B5: true,
-	0x2800: true, 0x3164: true, 0xFFA0: true,
+// invisibleRanges holds the Default_Ignorable_Code_Point characters and the
+// look-alike blanks that are not already caught by the graphic check below.
+var invisibleRanges = []struct{ lo, hi rune }{
+	{0x00AD, 0x00AD}, {0x034F, 0x034F}, {0x061C, 0x061C},
+	{0x115F, 0x1160}, {0x17B4, 0x17B5}, {0x180B, 0x180F},
+	{0x200B, 0x200F}, {0x202A, 0x202E}, {0x2060, 0x206F},
+	{0x2800, 0x2800}, {0x3164, 0x3164}, {0xFE00, 0xFE0F},
+	{0xFEFF, 0xFEFF}, {0xFFA0, 0xFFA0}, {0xFFF0, 0xFFF8},
+	{0x1BCA0, 0x1BCA3}, {0x1D173, 0x1D17A}, {0xE0000, 0xE0FFF},
 }
 
 // Escape makes every character of text that could hide or disguise code
@@ -54,11 +57,15 @@ func needsEscape(r rune) bool {
 	if r == '\n' || r == '\t' || r == ' ' {
 		return false
 	}
-	if unicode.IsControl(r) || invisibleRunes[r] {
+	// Not graphic: controls, format characters, unassigned code points,
+	// private use, surrogates and line or paragraph separators.
+	if !unicode.IsGraphic(r) || unicode.Is(unicode.Zs, r) {
 		return true
 	}
-	if (r >= 0xFE00 && r <= 0xFE0F) || (r >= 0xE0100 && r <= 0xE01EF) {
-		return true // variation selectors
+	for _, rg := range invisibleRanges {
+		if r >= rg.lo && r <= rg.hi {
+			return true
+		}
 	}
-	return unicode.In(r, unicode.Cf, unicode.Zs, unicode.Zl, unicode.Zp, unicode.Co)
+	return false
 }

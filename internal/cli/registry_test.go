@@ -154,6 +154,7 @@ type regEnv struct {
 	terminal  bool
 	answer    bool
 	prompts   int
+	question  string
 }
 
 // setupRegistryTest prepares an initialised sandbox with the given registries
@@ -194,7 +195,7 @@ func setupRegistryTest(t *testing.T, servers map[string]*regServer) *regEnv {
 		Now:             func() time.Time { return regNow },
 		StdinIsTerminal: func() bool { return env.terminal },
 	})
-	cli.SetPromptForTest(func(string) bool { env.prompts++; return env.answer })
+	cli.SetPromptForTest(func(q string) bool { env.prompts++; env.question = q; return env.answer })
 	t.Cleanup(func() {
 		cli.SetRegistryDepsForTest(cli.RegistryDeps{})
 		cli.SetPromptForTest(nil)

@@ -220,8 +220,16 @@ and `omnishell registry install` with its preview. `registry update` and the
   never turns on `--allow-hooks`, `--override` or `--allow-downgrade`. Without
   `--yes` the command needs a terminal on stdin and aborts before any network
   access otherwise. The preview shows every extracted file in full, including
-  `manifest.toml` and hook scripts, escaped by `cli.Escape`. The manifest must
-  name the requested id and the index's version.
+  `manifest.toml` and hook scripts, escaped by `cli.Escape` (control characters,
+  every non-graphic or Default_Ignorable code point, unusual spaces, invalid
+  UTF-8). Each content line is printed behind a line-number gutter
+  (`   12 | ...`), so a file cannot forge a header, footer or "will run"
+  verdict; strings from the index or manifest in omnishell's own lines are
+  escaped to one line, and error messages and the confirmation question are
+  escaped the same way. Versions must match `[0-9A-Za-z][0-9A-Za-z.+-]*`, at
+  most 64 characters (`module.ValidVersion`); the index parser rejects others
+  (`registry.ErrVersion`). The manifest must name the requested id and the
+  index's version.
 - **Known gaps of `registry install`:** there is no command to remove a registry
   module. Do it by hand: `omnishell disable <id>`, `omnishell apply`, then delete
   `modules/<id>/`. A registry that is down or has an invalid signature stops the

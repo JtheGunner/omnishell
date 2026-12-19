@@ -41,7 +41,7 @@ func (p installPreview) hooksAndFallbacks() (hooks []string, fallbacks int) {
 // printPreview writes the install preview. Every string that comes from the
 // registry goes through Escape; template and hook files are printed in full.
 func printPreview(w io.Writer, p installPreview) {
-	esc := func(s string) string { e, _ := Escape(s); return e }
+	esc := escapeInline
 	m := p.Manifest
 	pf := func(format string, args ...any) { _, _ = fmt.Fprintf(w, format, args...) }
 
@@ -125,9 +125,10 @@ func printPreview(w io.Writer, p installPreview) {
 		if count > 0 {
 			pf("WARNING: %s contains %d control, invisible or invalid characters, shown as escapes below.\n", esc(f.Name), count)
 		}
-		pf("%s", text)
-		if !strings.HasSuffix(text, "\n") {
-			pf("\n")
+		// Every content line sits behind a gutter that content cannot forge, so
+		// a line of the file can never pass for a header, footer or verdict.
+		for i, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
+			pf("%5d | %s\n", i+1, line)
 		}
 		pf("===== end of %s =====\n", esc(f.Name))
 	}
@@ -138,8 +139,15 @@ func printField(w io.Writer, name, value string) {
 	if value == "" {
 		return
 	}
-	e, _ := Escape(value)
-	_, _ = fmt.Fprintf(w, "      %-9s %s\n", name+":", e)
+	_, _ = fmt.Fprintf(w, "      %-9s %s\n", name+":", escapeInline(value))
+}
+
+// escapeInline escapes s for a single line of omnishell's own output: besides
+// what Escape makes visible, newline and tab become \n and \t, so a string from
+// a registry can never start a line of its own.
+func escapeInline(s string) string {
+	e, _ := Escape(s)
+	return strings.NewReplacer("\n", "\\n", "\t", "\\t").Replace(e)
 }
 
 func orDefault(s, def string) string {
