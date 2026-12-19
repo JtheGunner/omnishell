@@ -5,6 +5,7 @@ package module
 import (
 	"fmt"
 	"regexp"
+	"strings"
 	"sync"
 
 	"github.com/BurntSushi/toml"
@@ -174,8 +175,31 @@ func ParseManifest(data []byte) (Manifest, error) {
 }
 
 // fallbackRefRe keeps a ref from being read as a git option or shell syntax: it
-// must start with an alphanumeric character.
-var fallbackRefRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
+// must start with an alphanumeric character and use only a conservative set.
+var fallbackRefRe = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z._+/-]*$`)
+
+// maxFallbackRefLen caps the length of a fallback ref.
+const maxFallbackRefLen = 128
+
+// ValidFallbackRef reports whether ref is acceptable as a fallback's pin. The
+// ref flows into a git checkout and into release URLs, and `registry update`
+// lets it change without a new approval, so it must not be able to steer a
+// path: every "/"-separated segment is non-empty and neither "." nor "..", and
+// ".." never appears. An empty ref (no pin) is valid here.
+func ValidFallbackRef(ref string) bool {
+	if ref == "" {
+		return true
+	}
+	if len(ref) > maxFallbackRefLen || !fallbackRefRe.MatchString(ref) || strings.Contains(ref, "..") {
+		return false
+	}
+	for _, seg := range strings.Split(ref, "/") {
+		if seg == "" || seg == "." {
+			return false
+		}
+	}
+	return true
+}
 
 var validOptionTypes = map[string]bool{
 	"bool": true, "string": true, "int": true,
@@ -251,8 +275,9 @@ func ValidateManifest(m Manifest) error {
 		}
 	}
 	for _, fb := range m.Packages.Fallback {
-		if fb.Ref != "" && !fallbackRefRe.MatchString(fb.Ref) {
-			return e("packages.fallback.ref", "must match "+fallbackRefRe.String()+": "+fb.Ref)
+		if !ValidFallbackRef(fb.Ref) {
+			return e("packages.fallback.ref", fmt.Sprintf("must match %s, be at most %d characters and have no empty, \".\" or \"..\" path segment: %s",
+				fallbackRefRe.String(), maxFallbackRefLen, fb.Ref))
 		}
 	}
 	for key, opt := range m.Options {

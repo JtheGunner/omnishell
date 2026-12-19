@@ -272,7 +272,13 @@ signature, expiry, sequence and content), `internal/modarchive`, the hooks gate,
   goarm, un-rendered URL template and member (compared as a JSON encoding, so
   argv boundaries are unambiguous). A fallback is a command, not hook text, so
   a changed build command or download host needs a new approval. If the
-  installed manifest cannot be read back intact every fallback counts as new. Only new ones trigger a second, separate
+  installed manifest cannot be read back intact every fallback counts as new.
+  Because `ref` may change without a new approval, it must not be able to steer
+  a path: manifest validation (`module.ValidFallbackRef`, for built-in and user
+  modules alike) accepts only `[0-9A-Za-z][0-9A-Za-z._+/-]*`, at most 128
+  characters, with no `..` and no empty or `.` segment; anything else (`../x`,
+  `a//b`, `-x`, spaces, `:`, `@`, `?`, `#`, `%`) makes the manifest invalid. As
+  a second guard `registry update` treats a fallback with an invalid ref as new. Only new ones trigger a second, separate
   question; `--allow-hooks` answers it in advance (and approves a module that
   was installed without approval). `--yes` never grants it: the module is updated
   with `allow_hooks = false` and the output says how to approve it. Declining the

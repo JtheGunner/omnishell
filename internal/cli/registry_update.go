@@ -361,7 +361,9 @@ func addedHooksAndFallbacks(meta module.RegistryMeta, old installedFiles, files 
 		}
 	}
 	for _, fb := range mf.Packages.Fallback {
-		if !hadFallback[fallbackKey(fb)] {
+		// An invalid ref (the manifest check rejects it too) could steer a path
+		// while the key ignores refs, so such a fallback is never "known".
+		if !module.ValidFallbackRef(fb.Ref) || !hadFallback[fallbackKey(fb)] {
 			fallbacks = append(fallbacks, fb)
 		}
 	}

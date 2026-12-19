@@ -540,6 +540,27 @@ func TestEngineDoesNotDependOnRegistryFetchCode(t *testing.T) {
 	}
 }
 
+// A new version that only changes the ref to a path-steering form is rejected
+// by the manifest check; the installed module and its approval stay as they are.
+func TestRegistryUpdateRejectsPathSteeringRef(t *testing.T) {
+	for _, ref := range []string{"../x", "a/../b", "a//b", "./x", "-x", "a b"} {
+		s := newRegServer(t, regURL)
+		s.add("greeter", "1.0.0", fallbackArchive(t, "1.0.0", gitFallback("v1", `["make"]`)), "")
+		env := setupRegistryTest(t, map[string]*regServer{"team": s})
+		env.mustInstall(t, "greeter", "--yes", "--allow-hooks")
+		s.add("greeter", "1.1.0", fallbackArchive(t, "1.1.0", gitFallback(ref, `["make"]`)), "")
+
+		_, errOut, code := env.update("greeter", "--yes")
+		if code != 1 || !strings.Contains(errOut, "packages.fallback.ref") {
+			t.Errorf("ref %q: exit %d: %s", ref, code, errOut)
+		}
+		rec := env.record(t, "greeter")
+		if rec.Version != "1.0.0" || !rec.Decisions.AllowHooks {
+			t.Errorf("ref %q: record changed: %+v", ref, rec)
+		}
+	}
+}
+
 func fallbackArchive(t *testing.T, version, fallbackToml string) []byte {
 	return regArchive(t,
 		regFile{name: "manifest.toml", body: regManifest("greeter", version, "\n"+fallbackToml)},
