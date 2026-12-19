@@ -15,6 +15,12 @@ const ManifestSchemaVersion = 1
 
 var idRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
+// ValidID reports whether id matches the manifest module id pattern.
+func ValidID(id string) bool { return idRe.MatchString(id) }
+
+// ValidSHA256 reports whether s is a SHA-256 digest as 64 lowercase hex characters.
+func ValidSHA256(s string) bool { return sha256Re.MatchString(s) }
+
 // ModuleMeta is the [module] table.
 type ModuleMeta struct {
 	ID          string `toml:"id"`

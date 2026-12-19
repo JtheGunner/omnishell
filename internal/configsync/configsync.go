@@ -199,7 +199,9 @@ func moduleTablesRe(id string) *regexp.Regexp {
 }
 
 // findTable returns the index of the header line matching re and the index one
-// past the end of its body (the next header or the end of the file).
+// past the end of its body (the next header or the end of the file). Comment
+// lines directly above the next header belong to that table (for example the
+// note on a [registries] block), so they are not part of the body.
 func findTable(lines []string, re *regexp.Regexp) (start, end int, ok bool) {
 	for i, l := range lines {
 		if !re.MatchString(l) {
@@ -209,6 +211,9 @@ func findTable(lines []string, re *regexp.Regexp) (start, end int, ok bool) {
 		for j := i + 1; j < len(lines); j++ {
 			if isHeader(lines[j]) {
 				end = j
+				for end-1 > i && isComment(lines[end-1]) {
+					end--
+				}
 				break
 			}
 		}

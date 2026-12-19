@@ -176,9 +176,30 @@ when `XDG_CONFIG_HOME` is unset:
 | 📝 | `config.toml`            | The file you edit (by hand, or via `enable` / `disable` / `set`). The `[omnishell]` table also takes `startup_budget_ms` (default `200`) — the per-shell added-cost threshold `omnishell bench` warns above. |
 | 🐚 | `init.zsh` / `init.bash` | Tool-generated. **Do not edit** — `apply` regenerates them and `doctor` flags manual edits.                                                                                                                  |
 | 🔒 | `state.lock.json`        | Machine-managed lockfile (idempotency, drift detection, clean removal). Not for editing.                                                                                                                     |
+| 🛰️ | `registry-state.json`    | Machine-managed: the last index `sequence` seen per registry URL (replay protection). Never part of a backup, so `rollback` leaves it alone. Not for editing. |
 | 💾 | `backups/<timestamp>/`   | Every rc-file and init-file write is copied here first.                                                                                                                                                      |
 | 🧩 | `modules/<id>/`          | Your own modules (same format as the built-ins).                                                                                                                                                             |
 | 📥 | `vendor/`                | Clones made by the `git` package fallback (`apply` moves them to the tag the manifest pins and rebuilds) and `bin/` with release binaries. The init files append `vendor/bin` to `PATH`.                                                                                                     |
+
+### 🛰️ Registries (`[registries]`)
+
+`config.toml` can pin remote module registries. There is no default registry;
+trust comes only from what you list here:
+
+```toml
+[registries.team]
+url  = "https://modules.example.com/omnishell"   # https only, no credentials
+keys = ["<base64 Ed25519 public key>"]           # one or more, 32 bytes each
+```
+
+An invalid URL (not HTTPS, credentials, duplicate) or key (not standard base64
+of 32 bytes) is a config error (exit 2). A registry's `index.toml` is only
+used when `index.toml.sig` verifies against one of the pinned keys, the index
+has not expired, its `sequence` is not lower than the last one seen, and its
+module ids and archive paths are valid. `omnishell config sync` leaves the
+`[registries]` tables untouched. Installing modules from a registry is not
+available yet. Operators publishing a registry: see
+[docs/registry-signing.md](docs/registry-signing.md).
 
 Each managed rc file gets **exactly one** marker block, appended at the end:
 

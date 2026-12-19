@@ -48,15 +48,17 @@ type OmnishellSection struct {
 
 // Config is the whole parsed file.
 type Config struct {
-	Omnishell OmnishellSection
-	Modules   map[string]ModuleConfig
+	Omnishell  OmnishellSection
+	Modules    map[string]ModuleConfig
+	Registries map[string]RegistryConfig
 }
 
 // Default is the config produced by `omnishell init`.
 func Default() Config {
 	return Config{
-		Omnishell: OmnishellSection{Version: SchemaVersion},
-		Modules:   map[string]ModuleConfig{},
+		Omnishell:  OmnishellSection{Version: SchemaVersion},
+		Modules:    map[string]ModuleConfig{},
+		Registries: map[string]RegistryConfig{},
 	}
 }
 
@@ -71,6 +73,7 @@ type raw struct {
 		Enabled bool           `toml:"enabled"`
 		Options map[string]any `toml:"options"`
 	} `toml:"modules"`
+	Registries map[string]rawRegistry `toml:"registries"`
 }
 
 // Load parses the config file at path.
@@ -120,6 +123,11 @@ func Parse(path string, data []byte) (Config, error) {
 		},
 		Modules: make(map[string]ModuleConfig, len(r.Modules)),
 	}
+	regs, rerr := parseRegistries(r.Registries)
+	if rerr != nil {
+		return Config{}, Error{Path: path, Msg: rerr.Error()}
+	}
+	out.Registries = regs
 	for id, m := range r.Modules {
 		opts := map[string]any{}
 		for k, v := range m.Options {
