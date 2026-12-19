@@ -4,15 +4,9 @@ package pkgmgr
 
 import (
 	"bytes"
-	"fmt"
 	"io"
-	"os"
 	"os/exec"
-	"strings"
 )
-
-// maxErrStderr caps how much captured stderr is appended to a failed command's error.
-const maxErrStderr = 1024
 
 // Runner executes external commands. Injectable for tests.
 type Runner interface {
@@ -27,41 +21,18 @@ type ExecRunner struct {
 	Stderr io.Writer
 }
 
-// Run executes name+args, returning the captured stdout. When the command
-// fails, the tail of its stderr is appended to the error so callers can tell
-// failure causes apart (for example git's "couldn't find remote ref"). git runs
-// with LC_ALL=C so that message is not translated.
+// Run executes name+args, returning the captured stdout.
 func (e ExecRunner) Run(name string, args ...string) ([]byte, error) {
 	cmd := exec.Command(name, args...)
-	if name == "git" {
-		cmd.Env = append(os.Environ(), "LC_ALL=C")
-	}
-	var buf, errBuf bytes.Buffer
+	var buf bytes.Buffer
 	if e.Stdout != nil {
 		cmd.Stdout = io.MultiWriter(&buf, e.Stdout)
 	} else {
 		cmd.Stdout = &buf
 	}
-	if e.Stderr != nil {
-		cmd.Stderr = io.MultiWriter(&errBuf, e.Stderr)
-	} else {
-		cmd.Stderr = &errBuf
-	}
+	cmd.Stderr = e.Stderr
 	err := cmd.Run()
-	if err != nil {
-		if tail := stderrTail(errBuf.String()); tail != "" {
-			err = fmt.Errorf("%w: %s", err, tail)
-		}
-	}
 	return buf.Bytes(), err
-}
-
-func stderrTail(s string) string {
-	s = strings.TrimSpace(s)
-	if len(s) > maxErrStderr {
-		s = s[len(s)-maxErrStderr:]
-	}
-	return s
 }
 
 // Look resolves a binary in PATH.

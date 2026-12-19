@@ -216,10 +216,19 @@ func TestUpdateGitFallbackNeverRunsGitInADirectoryThatIsNotAClone(t *testing.T) 
 	}
 }
 
+const missingRefStderr = "fatal: couldn't find remote ref refs/tags/v2"
+
+func fetchCalls(dest, ref string) []string {
+	return []string{
+		"git -C " + dest + " status --porcelain --untracked-files=no",
+		"git -C " + dest + " fetch --depth 1 https://example.com/fzf.git " + ref,
+	}
+}
+
 func TestUpdateGitFallbackFallsBackToABranchWhenNoTagMatches(t *testing.T) {
 	vendor, dest := populatedClone(t)
 	tag := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2"
-	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("fatal: couldn't find remote ref refs/tags/v2")}}}
+	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("exit status 128"), Stderr: missingRefStderr}}}
 	if _, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r); err != nil {
 		t.Fatalf("UpdateGitFallback: %v", err)
 	}
@@ -235,40 +244,94 @@ func TestUpdateGitFallbackFallsBackToABranchWhenNoTagMatches(t *testing.T) {
 	}
 }
 
-func TestUpdateGitFallbackNamesBothAttemptsWhenTheRefResolvesNowhere(t *testing.T) {
+func TestUpdateGitFallbackNamesBothAttemptsWithoutRawStderrWhenTheRefResolvesNowhere(t *testing.T) {
 	vendor, dest := populatedClone(t)
 	base := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git "
 	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{
-		base + "refs/tags/v2":  {Err: errors.New("fatal: couldn't find remote ref refs/tags/v2: no such tag")},
-		base + "refs/heads/v2": {Err: errors.New("fatal: couldn't find remote ref refs/heads/v2: no such branch")},
+		base + "refs/tags/v2":  {Err: errors.New("tag exit 128"), Stderr: missingRefStderr + " https://user:secret@example.com"},
+		base + "refs/heads/v2": {Err: errors.New("branch exit 128"), Stderr: "fatal: couldn't find remote ref refs/heads/v2"},
 	}}
 	_, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r)
 	if err == nil {
 		t.Fatal("want an error")
 	}
-	for _, part := range []string{"v2", "refs/tags/v2", "refs/heads/v2", "no such tag", "no such branch"} {
+	for _, part := range []string{"v2", "refs/tags/v2", "refs/heads/v2", "tag exit 128", "branch exit 128"} {
 		if !strings.Contains(err.Error(), part) {
 			t.Errorf("error %q lacks %q", err, part)
 		}
 	}
-	for _, c := range r.Calls {
-		if strings.Contains(c, "checkout") || strings.Contains(c, "install --bin") {
-			t.Fatalf("nothing may run after a failed fetch: %v", r.Calls)
-		}
+	if strings.Contains(err.Error(), "secret") || strings.Contains(err.Error(), "couldn't find") {
+		t.Errorf("raw stderr leaked into the error: %v", err)
+	}
+	want := fetchCalls(dest, "refs/tags/v2")
+	want = append(want, base+"refs/heads/v2")
+	if strings.Join(r.Calls, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("calls:\n%s\nwant:\n%s", strings.Join(r.Calls, "\n"), strings.Join(want, "\n"))
 	}
 }
 
 func TestUpdateGitFallbackDoesNotTryTheBranchAfterANonMissingTagError(t *testing.T) {
 	vendor, dest := populatedClone(t)
 	tag := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2"
-	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("fatal: unable to access: timeout")}}}
+	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("exit status 128"), Stderr: "fatal: unable to access: timeout"}}}
 	_, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r)
-	if err == nil || !strings.Contains(err.Error(), "refs/tags/v2") || !strings.Contains(err.Error(), "timeout") {
+	if err == nil || !strings.Contains(err.Error(), "refs/tags/v2") || !strings.Contains(err.Error(), "exit status 128") {
 		t.Fatalf("err = %v, want the tag fetch error naming the ref", err)
 	}
-	for _, c := range r.Calls {
-		if strings.Contains(c, "refs/heads/") || strings.Contains(c, "checkout") {
-			t.Fatalf("a non-missing tag error must not fall back to a branch: %v", r.Calls)
-		}
+	if strings.Contains(err.Error(), "timeout") {
+		t.Errorf("raw stderr leaked into the error: %v", err)
+	}
+	if got, want := strings.Join(r.Calls, "\n"), strings.Join(fetchCalls(dest, "refs/tags/v2"), "\n"); got != want {
+		t.Fatalf("calls:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// plainRunner hides StderrRunner, like a Runner that cannot expose stderr.
+type plainRunner struct{ m *pkgmgr.MockRunner }
+
+func (p plainRunner) Run(name string, args ...string) ([]byte, error) { return p.m.Run(name, args...) }
+func (p plainRunner) Look(name string) (string, error)                { return p.m.Look(name) }
+
+func TestUpdateGitFallbackWithoutStderrAccessNeverTriesTheBranch(t *testing.T) {
+	vendor, dest := populatedClone(t)
+	tag := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2"
+	m := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("exit status 128"), Stderr: missingRefStderr}}}
+	if _, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, plainRunner{m}); err == nil {
+		t.Fatal("want an error")
+	}
+	if got, want := strings.Join(m.Calls, "\n"), strings.Join(fetchCalls(dest, "refs/tags/v2"), "\n"); got != want {
+		t.Fatalf("calls:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestExecRunnerRunCapturingStderr(t *testing.T) {
+	var forwarded strings.Builder
+	r := pkgmgr.ExecRunner{Stdout: &forwarded, Stderr: &forwarded}
+
+	out, stderr, err := r.RunCapturingStderr("sh", "-c", `echo "fatal: couldn't find remote ref x" >&2; echo out; exit 1`)
+	if err == nil {
+		t.Fatal("want the exit error")
+	}
+	if strings.TrimSpace(string(out)) != "out" || !strings.Contains(stderr, "couldn't find remote ref") {
+		t.Fatalf("out = %q, stderr = %q", out, stderr)
+	}
+	if forwarded.Len() != 0 {
+		t.Fatalf("nothing may be forwarded, got %q", forwarded.String())
+	}
+	if strings.Contains(err.Error(), "couldn't find") {
+		t.Fatalf("stderr must not be part of the error: %v", err)
+	}
+
+	_, stderr, err = r.RunCapturingStderr("sh", "-c", `i=0; while [ $i -lt 2000 ]; do echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx >&2; i=$((i+1)); done`)
+	if err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if len(stderr) == 0 || len(stderr) > 4096 {
+		t.Fatalf("stderr length = %d, want 1..4096", len(stderr))
+	}
+
+	_, stderr, err = r.RunCapturingStderr("sh", "-c", `echo "$LC_ALL" >&2`)
+	if err != nil || stderr != "C" {
+		t.Fatalf("LC_ALL = %q, err = %v, want C", stderr, err)
 	}
 }
