@@ -161,8 +161,7 @@ func TestUpdateGitFallbackLeavesAModifiedCloneAlone(t *testing.T) {
 func TestUpdateGitFallbackFetchFailureStopsBeforeTheBuild(t *testing.T) {
 	vendor, dest := populatedClone(t)
 	fetch := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2"
-	heads := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/heads/v2"
-	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{fetch: {Err: errors.New("network down")}, heads: {Err: errors.New("network down")}}}
+	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{fetch: {Err: errors.New("network down")}}}
 	if _, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r); err == nil || !strings.Contains(err.Error(), "network down") {
 		t.Fatalf("err = %v, want the fetch error", err)
 	}
@@ -220,7 +219,7 @@ func TestUpdateGitFallbackNeverRunsGitInADirectoryThatIsNotAClone(t *testing.T) 
 func TestUpdateGitFallbackFallsBackToABranchWhenNoTagMatches(t *testing.T) {
 	vendor, dest := populatedClone(t)
 	tag := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2"
-	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("couldn't find remote ref")}}}
+	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("fatal: couldn't find remote ref refs/tags/v2")}}}
 	if _, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r); err != nil {
 		t.Fatalf("UpdateGitFallback: %v", err)
 	}
@@ -240,8 +239,8 @@ func TestUpdateGitFallbackNamesBothAttemptsWhenTheRefResolvesNowhere(t *testing.
 	vendor, dest := populatedClone(t)
 	base := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git "
 	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{
-		base + "refs/tags/v2":  {Err: errors.New("no such tag")},
-		base + "refs/heads/v2": {Err: errors.New("no such branch")},
+		base + "refs/tags/v2":  {Err: errors.New("fatal: couldn't find remote ref refs/tags/v2: no such tag")},
+		base + "refs/heads/v2": {Err: errors.New("fatal: couldn't find remote ref refs/heads/v2: no such branch")},
 	}}
 	_, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r)
 	if err == nil {
@@ -255,6 +254,21 @@ func TestUpdateGitFallbackNamesBothAttemptsWhenTheRefResolvesNowhere(t *testing.
 	for _, c := range r.Calls {
 		if strings.Contains(c, "checkout") || strings.Contains(c, "install --bin") {
 			t.Fatalf("nothing may run after a failed fetch: %v", r.Calls)
+		}
+	}
+}
+
+func TestUpdateGitFallbackDoesNotTryTheBranchAfterANonMissingTagError(t *testing.T) {
+	vendor, dest := populatedClone(t)
+	tag := "git -C " + dest + " fetch --depth 1 https://example.com/fzf.git refs/tags/v2"
+	r := &pkgmgr.MockRunner{Responses: map[string]pkgmgr.MockResponse{tag: {Err: errors.New("fatal: unable to access: timeout")}}}
+	_, err := pkgmgr.UpdateGitFallback(updateFallbackSpec(), pkgmgr.FallbackContext{VendorDir: vendor}, r)
+	if err == nil || !strings.Contains(err.Error(), "refs/tags/v2") || !strings.Contains(err.Error(), "timeout") {
+		t.Fatalf("err = %v, want the tag fetch error naming the ref", err)
+	}
+	for _, c := range r.Calls {
+		if strings.Contains(c, "refs/heads/") || strings.Contains(c, "checkout") {
+			t.Fatalf("a non-missing tag error must not fall back to a branch: %v", r.Calls)
 		}
 	}
 }

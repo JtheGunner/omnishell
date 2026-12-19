@@ -91,7 +91,9 @@ requires = ["make"]                             # optional: tools the build need
 
 # Fallback refs: `ref` must name a real tag or branch. Install clones it with
 # `git clone --branch`; an update fetches `refs/tags/<ref>` and, if that fails,
-# `refs/heads/<ref>` (a tag wins over a branch of the same name). Rejected, so
+# `refs/heads/<ref>` only when the remote has no such tag (a network error does
+# not fall back). `git clone --branch` checks branches first, so avoid giving a
+# tag and a branch the same name. Rejected, so
 # the manifest is invalid: a ref starting with `refs/`, `pull/`,
 # `merge-requests/` or `changes/`, and any hexadecimal object id (7 to 64
 # digits, full or abbreviated; a tag such as `2024` is fine). Release fallbacks

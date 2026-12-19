@@ -281,9 +281,13 @@ signature, expiry, sequence and content), `internal/modarchive`, the hooks gate,
   The ref must also name a real tag or branch, so install and update fetch the
   same state: a ref starting with `refs/`, `pull/`, `merge-requests/` or
   `changes/` and any hexadecimal object id (7 to 64 digits, so `2024` stays a
-  valid tag) is rejected. `git clone --branch` resolves a name as a tag, then a
-  branch; `UpdateGitFallback` does the same with `fetch refs/tags/<ref>` and,
-  if that fails, `refs/heads/<ref>` (no `ls-remote`, one git call for a tag).
+  valid tag) is rejected. `UpdateGitFallback` resolves the ref with
+  `fetch refs/tags/<ref>` and, only when the remote reports "couldn't find
+  remote ref", `refs/heads/<ref>` (no `ls-remote`, one git call for a tag; any
+  other tag-fetch error, such as a network failure, is returned without trying
+  the branch). `git clone --branch` checks branches first, so a name that is
+  both a tag and a branch resolves to the branch on install and to the tag on
+  update: do not give a tag and a branch the same name.
   The check is shared, so `type = "release"` fallbacks follow it too
   (`release.go` is untouched). A lockfile that recorded a now-invalid
   `fallback_ref` needs no migration: lockfiles are not validated, and a

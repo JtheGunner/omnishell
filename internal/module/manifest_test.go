@@ -314,3 +314,24 @@ func TestValidateManifestFallbackReplaces(t *testing.T) {
 		})
 	}
 }
+
+func TestValidFallbackRef(t *testing.T) {
+	tests := []struct {
+		ref  string
+		want bool
+	}{
+		{"", true}, {"v1.0.0", true}, {"main", true}, {"release/1.2", true}, {"1.2.3+build", true},
+		{"2024", true}, {"123456", true}, {"pull", true}, {"pulls/1", true}, {"releases/pull/1", true},
+		{strings.Repeat("a", 65), true}, {strings.Repeat("a", 128), true},
+		{"refs/pull/1/head", false}, {"refs/heads/main", false}, {"pull/1/head", false},
+		{"merge-requests/2/head", false}, {"changes/12/3/1", false},
+		{"deadbeef", false}, {"DEADBEEF", false}, {"1234567", false}, {strings.Repeat("a", 40), false},
+		{strings.Repeat("0", 64), false}, {"../x", false}, {"a//b", false}, {"-x", false},
+		{"a b", false}, {strings.Repeat("a", 129), false},
+	}
+	for _, tt := range tests {
+		if got := module.ValidFallbackRef(tt.ref); got != tt.want {
+			t.Errorf("ValidFallbackRef(%q) = %v, want %v", tt.ref, got, tt.want)
+		}
+	}
+}

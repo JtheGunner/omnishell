@@ -139,14 +139,26 @@ func UpdateGitFallback(fb module.Fallback, ctx FallbackContext, r Runner) (strin
 	return dest, nil
 }
 
-// fetchRef fetches fb.Ref into dest the way `git clone --branch` resolves it:
-// as a tag first, then as a branch. It fetches from the repository the manifest
-// names, not from whatever origin the clone happens to carry. The common tag
-// case costs one git call.
+// noRemoteRefMessage is what git prints when the remote has no such ref.
+const noRemoteRefMessage = "couldn't find remote ref"
+
+// fetchRef fetches fb.Ref into dest as a tag first, then as a branch. It
+// fetches from the repository the manifest names, not from whatever origin the
+// clone happens to carry. The common tag case costs one git call. The branch is
+// tried only when the remote has no such tag; any other failure (network,
+// authentication, timeout) is returned as it is, so a transient error never
+// yields a different state than the tag.
+//
+// This order can differ from `git clone --branch`, which checks branches before
+// tags: a name that exists as both a tag and a branch resolves to the branch on
+// install and to the tag on update.
 func fetchRef(dest string, fb module.Fallback, r Runner) error {
 	_, tagErr := r.Run("git", "-C", dest, "fetch", "--depth", "1", fb.Repo, "refs/tags/"+fb.Ref)
 	if tagErr == nil {
 		return nil
+	}
+	if !strings.Contains(tagErr.Error(), noRemoteRefMessage) {
+		return fmt.Errorf("git fetch tag refs/tags/%s: %w", fb.Ref, tagErr)
 	}
 	if _, headErr := r.Run("git", "-C", dest, "fetch", "--depth", "1", fb.Repo, "refs/heads/"+fb.Ref); headErr != nil {
 		return fmt.Errorf("git fetch %[1]s: neither refs/tags/%[1]s (%[2]w) nor refs/heads/%[1]s (%[3]v) could be fetched", fb.Ref, tagErr, headErr)

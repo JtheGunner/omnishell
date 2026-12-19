@@ -44,7 +44,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A git fallback `ref` must name a tag or branch: refs starting with `refs/`,
   `pull/`, `merge-requests/` or `changes/` and hexadecimal object ids (7 to 64
   digits) are rejected in manifests. `apply` updates a pinned clone by
-  fetching `refs/tags/<ref>`, then `refs/heads/<ref>`, like `git clone --branch`.
+  fetching `refs/tags/<ref>`, then `refs/heads/<ref>` if the remote has no such tag.
 - `omnishell doctor` compares each registry module's folder with the hashes in
   its `.registry.toml` and reports changed, missing and additional files and a
   changed execute permission as drift (exit 3). `doctor --fix` points to
