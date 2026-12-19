@@ -164,7 +164,7 @@ func ComputePlan(e Engine, cfg config.Config, lock lockfile.Lock, noPackages boo
 			inactive = append(inactive, id)
 			continue
 		}
-		active[id] = mod.Manifest
+		active[id] = mod.Gated().Manifest
 	}
 	sort.Strings(unknown)
 	p.UnknownModules = unknown
@@ -205,6 +205,7 @@ func ComputePlan(e Engine, cfg config.Config, lock lockfile.Lock, noPackages boo
 	for _, id := range order {
 		mf := active[id]
 		mod, _ := e.Registry.Get(id)
+		mod = mod.Gated()
 		norm := optsByID[id]
 		hash := module.OptionsHash(norm)
 

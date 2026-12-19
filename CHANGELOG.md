@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- A user module folder with a `.registry.toml` is recognised as a registry
+  module. Without `allow_hooks` in its `[decisions]` table its hooks and
+  fallbacks are dropped when the plan is computed; a malformed record skips the
+  module and is reported like any malformed user module.
 - `[registries.<name>]` tables in `config.toml` (HTTPS `url`, Ed25519 `keys`)
   and the groundwork to verify a registry's signed `index.toml`: signature,
   expiry, `sequence` replay protection (`registry-state.json`) and content

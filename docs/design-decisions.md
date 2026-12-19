@@ -145,6 +145,17 @@ checks signature, expiry, sequence and content. Everything else is still proposa
   directory that has a matching `.registry.toml`. An id that exists as a
   hand-written local module is refused, so a registry can never overwrite local
   work.
+- **`.registry.toml` format:** strict TOML, unknown keys rejected (parsed by
+  `module.ParseRegistryMeta`). Keys: `registry_url` (https), `version`,
+  `archive_sha256` (64 lowercase hex), a `[decisions]` table with `allow_hooks`
+  (bool, default `false`), and one `[[files]]` entry per installed file with
+  `path` (clean, relative, slash-separated, not `.registry.toml`), `sha256`
+  and `executable`. A module folder with a valid record loads as a registry
+  module; a broken one is skipped and reported by `Registry.Malformed()`.
+  The gate is in place already: `ComputePlan` drops the fallbacks of a module
+  without `allow_hooks`, and its hooks are hidden (`Module.HasHook` is false),
+  so the restriction holds before `Apply` and its hand-edit guard. The gate
+  comes before `registry install` exists, so there is never an install without it.
 - **Built-in id collision:** refused unless the user passes `--override`. The
   existing override rule (`Registry.Overrides()`) and the `doctor` notice then
   apply unchanged.
