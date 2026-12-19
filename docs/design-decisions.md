@@ -110,6 +110,16 @@ convenience. This section records the proposed design; nothing here is built.
   archive whose version is lower than the installed one unless the user asks
   for it. Without this a stale but validly signed index could serve an
   archive with a known vulnerability.
+- **Where the last seen `sequence` lives:** in its own file,
+  `~/.config/omnishell/registry-state.json`, keyed by registry URL and written
+  atomically once an index has passed the signature, sequence and expiry checks.
+  Not in `state.lock.json`: `rollback` restores the lockfile and would lower the
+  recorded sequence, which reopens the replay window. `rollback`
+  must therefore never restore the new file. Without an entry (first contact, or after
+  `uninstall --purge`) any validly signed, unexpired index is accepted. An
+  unreadable file stops `registry install` and `registry update` instead of
+  counting as empty. If a stolen key was used to publish a very high sequence,
+  the user replaces the pinned key and deletes the registry's entry by hand.
 - **Index validation:** module ids must match the manifest id pattern and are
   never used as a path unless they do. Archive URLs are relative to the registry
   URL, HTTPS only, and must stay on the registry's host (no redirect to another
@@ -127,7 +137,8 @@ convenience. This section records the proposed design; nothing here is built.
   central authority.
 - **Storage and ownership:** an installed module is copied to
   `~/.config/omnishell/modules/<id>/` with a `.registry.toml` record (registry
-  URL, version, archive SHA-256, install-time choices). That file is also the
+  URL, version, archive SHA-256, the SHA-256 and executable bit of every
+  installed file, install-time choices). That file is also the
   proof of ownership: `registry install` and `registry update` only replace a
   directory that has a matching `.registry.toml`. An id that exists as a
   hand-written local module is refused, so a registry can never overwrite local
@@ -143,6 +154,15 @@ convenience. This section records the proposed design; nothing here is built.
   install or an update, omnishell prints the packages, hooks, fallbacks and the
   full text of the templates (for an update, a diff against the installed
   copy).
+- **Preview shows hidden characters:** control characters other than newline and
+  tab, Unicode format characters (bidi controls, zero-width characters) and
+  invalid UTF-8 bytes are printed as visible escapes such as `\x1b` or
+  `\u202e`, and a warning line gives their number per file, because a template
+  can also contain the literal text `\x1b`. `modedit.CleanLines` is not used
+  here: it replaces control characters and bidi embeddings, overrides and
+  isolates with a space and lets zero-width characters through. That is right
+  for a label but would hide from the user what they are about to install. The
+  preview reads the same extracted files that are then moved into place.
 - **Enforcing the hooks gate:** unlike a plain user module this needs a new code
   path. The module registry loads `.registry.toml`, marks the module as remote
   and, unless hooks were allowed, drops its hooks and fallbacks when the plan is
@@ -152,8 +172,17 @@ convenience. This section records the proposed design; nothing here is built.
 - **Integrity after install:** the init-file hand-edit guard and `rollback` do
   not cover `modules/<id>/`; rollback restores init files, the rc file and the
   lockfile. A tampered local copy of a registry module would go unnoticed, so
-  `doctor` should compare each registry module's directory with the recorded
-  hash. Rolling a module back to an older version is `registry install` of that
+  `doctor` compares each registry module's directory with the per-file hashes in
+  `.registry.toml` and reports changed, missing and extra files as drift (exit
+  code 3). The archive SHA-256 cannot serve here, because it covers the packed
+  archive and not the extracted directory. This finds accidental edits and
+  partial writes. It is not protection against an attacker with write access to
+  the directory, who can change `.registry.toml` as well. A module whose
+  `.registry.toml` is malformed is skipped and reported like any malformed user
+  module; it is never loaded as a plain local one, which would lift the hooks
+  gate. Known limit: if `.registry.toml` is deleted, the directory looks like a
+  hand-written local module, so the hooks gate and this check no longer apply to
+  it. Rolling a module back to an older version is `registry install` of that
   version, not `rollback`.
 - **Offline behaviour:** only `registry install` and `registry update` use the
   network. `apply`, `doctor` and the other commands read the local copy, so
@@ -162,9 +191,9 @@ convenience. This section records the proposed design; nothing here is built.
 - **Out of scope:** operating a public registry, ratings, search.
 
 Suggested build order: signature, index and checksum verification as a
-standalone package; safe archive extraction; `registry install` writing a user
-module with `.registry.toml`; the hooks gate and `doctor` check; `registry
-update`.
+standalone package, including the sequence state file; safe archive extraction;
+`registry install` with the preview, writing a user module with
+`.registry.toml`; the hooks gate and `doctor` check; `registry update`.
 
 ## Deferred ideas
 
