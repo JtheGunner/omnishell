@@ -106,6 +106,29 @@ func loadFrom(fsys fs.FS, src Source, display string, into map[string]Module,
 			}
 			continue
 		}
+		var meta *RegistryMeta
+		if src == SourceUser {
+			// A module with a .registry.toml is a registry module. A broken
+			// record must never fall back to "local module": that would lift
+			// the hooks gate.
+			metaData, merr := fs.ReadFile(sub, RegistryMetaFile)
+			switch {
+			case merr == nil:
+				parsed, perr := ParseRegistryMeta(metaData)
+				if perr != nil {
+					if berr := bad(perr.Error()); berr != nil {
+						return berr
+					}
+					continue
+				}
+				meta = &parsed
+			case !errors.Is(merr, fs.ErrNotExist):
+				if berr := bad("reading " + RegistryMetaFile + ": " + merr.Error()); berr != nil {
+					return berr
+				}
+				continue
+			}
+		}
 		mf, err := ParseManifest(data)
 		if err != nil {
 			if berr := bad(err.Error()); berr != nil {
@@ -130,6 +153,7 @@ func loadFrom(fsys fs.FS, src Source, display string, into map[string]Module,
 			FS:       sub,
 			Root:     filepath.Join(display, folder),
 			Source:   src,
+			Registry: meta,
 		}
 		if onLoad != nil {
 			onLoad(folder)

@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- A user module folder with a `.registry.toml` is recognised as a registry
+  module. Without `allow_hooks` in its `[decisions]` table its hooks and
+  fallbacks are dropped when the plan is computed; a malformed record skips the
+  module and is reported like any malformed user module.
 - `dutix` module (macOS only; zsh, bash): installs
   [dutix](https://github.com/jackchuka/dutix), a command-line tool that manages
   the default apps for file extensions, UTIs and URL schemes, and loads its tab
