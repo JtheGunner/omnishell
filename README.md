@@ -417,15 +417,6 @@ reference, the template context, and a worked example.
 
 ---
 
-## 🚧 Not in v1
-
-- fish support
-- a registry client beyond `registry install` and `registry update`: removing a registry module, search and ratings; installing modules from an arbitrary URL
-- profiles (different module sets per machine)
-- Windows / PowerShell
-
----
-
 ## 🤝 Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for build commands, test requirements,
