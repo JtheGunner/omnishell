@@ -159,9 +159,10 @@ convenience. This section records the proposed design; nothing here is built.
   invalid UTF-8 bytes are printed as visible escapes such as `\x1b` or
   `\u202e`, and a warning line gives their number per file, because a template
   can also contain the literal text `\x1b`. `modedit.CleanLines` is not used
-  here: it replaces such characters with a space, which is right for a label but
-  would hide from the user what they are about to install. The preview reads the
-  same extracted files that are then moved into place.
+  here: it replaces control characters and bidi embeddings, overrides and
+  isolates with a space and lets zero-width characters through. That is right
+  for a label but would hide from the user what they are about to install. The
+  preview reads the same extracted files that are then moved into place.
 - **Enforcing the hooks gate:** unlike a plain user module this needs a new code
   path. The module registry loads `.registry.toml`, marks the module as remote
   and, unless hooks were allowed, drops its hooks and fallbacks when the plan is
@@ -179,7 +180,9 @@ convenience. This section records the proposed design; nothing here is built.
   the directory, who can change `.registry.toml` as well. A module whose
   `.registry.toml` is malformed is skipped and reported like any malformed user
   module; it is never loaded as a plain local one, which would lift the hooks
-  gate. Rolling a module back to an older version is `registry install` of that
+  gate. Known limit: if `.registry.toml` is deleted, the directory looks like a
+  hand-written local module, so the hooks gate and this check no longer apply to
+  it. Rolling a module back to an older version is `registry install` of that
   version, not `rollback`.
 - **Offline behaviour:** only `registry install` and `registry update` use the
   network. `apply`, `doctor` and the other commands read the local copy, so
