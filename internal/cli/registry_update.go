@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -314,10 +315,24 @@ func loadInstalledFiles(inst installedModule) installedFiles {
 	return files
 }
 
-// fallbackKey identifies a fallback across versions: where its code comes from
-// and what it provides, not its pin (ref, assets), which changes per release.
+// fallbackKey identifies a fallback across versions by everything that
+// influences what it executes or downloads: type, repo, dest, bin, the full run
+// argv, requires, replaces and every asset (os, arch, goarm, the un-rendered URL
+// template and member). Only the pin may change without a new approval: ref and
+// the asset sha256 values. The encoding is JSON, so field and element
+// boundaries are unambiguous.
 func fallbackKey(fb module.Fallback) string {
-	return strings.Join([]string{orDefault(fb.Type, "git"), fb.Repo, fb.Dest, fb.Bin}, "\x00")
+	fb.Type = orDefault(fb.Type, "git")
+	fb.Ref = ""
+	fb.Assets = append([]module.Asset(nil), fb.Assets...)
+	for i := range fb.Assets {
+		fb.Assets[i].SHA256 = ""
+	}
+	key, err := json.Marshal(fb)
+	if err != nil { // plain strings and slices cannot fail; never match on error
+		return "unencodable:" + fmt.Sprint(fb)
+	}
+	return string(key)
 }
 
 // addedHooksAndFallbacks lists the hook files and fallbacks of the new version

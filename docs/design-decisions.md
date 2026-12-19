@@ -265,10 +265,14 @@ signature, expiry, sequence and content), `internal/modarchive`, the hooks gate,
   to remove-all/add-all). Diff rows sit behind the same non-forgeable gutter
   (`%4d` line number, a `+`/`-`/space marker, `| `), are escaped and hard-wrapped
   at 80 columns with the continuation gutter. Approval: `allow_hooks` is kept.
-  New means a hook file name that the record does not list, or a fallback whose
-  type, repo, dest and bin the installed manifest did not have (the pin, `ref`
-  and assets, may change freely; if the installed manifest cannot be read back
-  intact every fallback counts as new). Only new ones trigger a second, separate
+  New means a hook file name that the record does not list, or a fallback that
+  differs from every installed one in anything it executes or downloads, that
+  is everything except `ref` and the asset `sha256` values: type, repo, dest,
+  bin, the whole `run` argv, requires, replaces and every asset's os, arch,
+  goarm, un-rendered URL template and member (compared as a JSON encoding, so
+  argv boundaries are unambiguous). A fallback is a command, not hook text, so
+  a changed build command or download host needs a new approval. If the
+  installed manifest cannot be read back intact every fallback counts as new. Only new ones trigger a second, separate
   question; `--allow-hooks` answers it in advance (and approves a module that
   was installed without approval). `--yes` never grants it: the module is updated
   with `allow_hooks = false` and the output says how to approve it. Declining the

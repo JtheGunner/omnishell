@@ -254,7 +254,9 @@ Only a folder with a matching `.registry.toml` is replaced.
 | `-y`, `--yes` | Skip the update confirmation only. Without `--yes` a terminal is required. |
 
 The stored hook approval is kept. If the new version brings a hook file or a
-fallback the installed one did not have, you are asked a second question; with
+fallback the installed one did not have (for a fallback: any change to what it
+executes or downloads, everything except `ref` and `sha256`), you are asked a
+second question; with
 `--yes` the module is updated with hooks and fallbacks switched off
 (`allow_hooks = false`) and the output says how to approve them. Changed
 content of an already approved hook appears in the diff and is covered by the

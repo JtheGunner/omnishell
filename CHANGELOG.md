@@ -10,7 +10,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   packages, fallbacks and hooks and a diff of every file against the installed
   version (visible escapes as in `install`). Nothing happens without a newer
   version; an older or not comparable version is never installed. The stored
-  hook approval is kept; new hooks or fallbacks need a second answer (`--yes`
+  hook approval is kept; new hooks or fallbacks (any change to what a fallback executes or
+  downloads, except `ref` and `sha256`) need a second answer (`--yes`
   never grants it and switches hooks off instead). Local changes to the folder
   stop the update unless `--discard-local-changes` is given. `apply` never
   updates modules.
