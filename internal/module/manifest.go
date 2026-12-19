@@ -18,6 +18,17 @@ var idRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 // ValidID reports whether id matches the manifest module id pattern.
 func ValidID(id string) bool { return idRe.MatchString(id) }
 
+// MaxVersionLen bounds a registry-supplied module version.
+const MaxVersionLen = 64
+
+var versionRe = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+-]*$`)
+
+// ValidVersion reports whether v is a safe version string: ASCII letters,
+// digits, dot, plus and hyphen, starting with a letter or digit, at most
+// MaxVersionLen long. Versions that come from a registry must pass it before
+// they are shown, compared or written anywhere.
+func ValidVersion(v string) bool { return len(v) <= MaxVersionLen && versionRe.MatchString(v) }
+
 // ValidSHA256 reports whether s is a SHA-256 digest as 64 lowercase hex characters.
 func ValidSHA256(s string) bool { return sha256Re.MatchString(s) }
 

@@ -197,9 +197,39 @@ of 32 bytes) is a config error (exit 2). A registry's `index.toml` is only
 used when `index.toml.sig` verifies against one of the pinned keys, the index
 has not expired, its `sequence` is not lower than the last one seen, and its
 module ids and archive paths are valid. `omnishell config sync` leaves the
-`[registries]` tables untouched. Installing modules from a registry is not
-available yet. Operators publishing a registry: see
+`[registries]` tables untouched. Operators publishing a registry: see
 [docs/registry-signing.md](docs/registry-signing.md).
+
+#### Installing a module: `omnishell registry install <id>`
+
+```sh
+omnishell registry install greeter                  # preview, then asks [y/N]
+omnishell registry install greeter --allow-hooks    # also let hooks/fallbacks run
+```
+
+The command verifies the index and the archive checksum, then prints what would
+land on your system: packages, fallbacks, hooks and the **full text of every
+file**. Control characters, invisible Unicode and invalid UTF-8 are shown as
+escapes (`\x1b`, `\u202e`) with a warning and a count per file. After you
+confirm, the module sits in `modules/<id>/` with a `.registry.toml` and is
+enabled like any user module (`omnishell enable <id>`, `omnishell apply`).
+
+| Flag | Meaning |
+|------|---------|
+| `--registry <name-or-url>` | Pick the registry when several offer the id (otherwise the command stops and lists them) |
+| `--version <v>` | Install this version instead of the newest |
+| `--allow-hooks` | Let the module's hooks and fallbacks run. **This is no sandbox**: they run with your privileges. Without it they are installed but skipped. |
+| `--override` | Allow replacing a built-in module with the same id |
+| `--allow-downgrade` | Allow an older version than the installed one |
+| `-y`, `--yes` | Skip the confirmation only; the preview is still printed and none of the flags above is implied. Without `--yes` a terminal is required. |
+
+A hand-written local module with the same id is never overwritten, and a
+signature or checksum error leaves existing module folders unchanged.
+Remaining risks: the module's shell snippets run in every new shell, so the
+preview is only as good as your reading of it; there is no command to remove a
+registry module yet (run `omnishell disable <id>`, `omnishell apply`, then
+delete `modules/<id>/`); `registry update` and a `doctor` check for registry
+modules are not available yet.
 
 Each managed rc file gets **exactly one** marker block, appended at the end:
 
@@ -348,7 +378,7 @@ reference, the template context, and a worked example.
 ## 🚧 Not in v1
 
 - fish support
-- remote module registry / installing modules from a URL
+- a registry client beyond `registry install`: `registry update`, removing a registry module, search and ratings; installing modules from an arbitrary URL
 - profiles (different module sets per machine)
 - Windows / PowerShell
 

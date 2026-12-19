@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 	"time"
@@ -68,6 +69,10 @@ func parseIndex(data []byte, base *url.URL) (Index, error) {
 		}
 		if m.Version == "" {
 			return Index{}, indexErr("modules[%d] (%s): version must not be empty", i, m.ID)
+		}
+		if !module.ValidVersion(m.Version) {
+			return Index{}, fmt.Errorf("%w: %w: modules[%d] (%s): version %q must match [0-9A-Za-z][0-9A-Za-z.+-]* and be at most %d characters",
+				ErrIndex, ErrVersion, i, m.ID, m.Version, module.MaxVersionLen)
 		}
 		key := [2]string{m.ID, m.Version}
 		if seen[key] {

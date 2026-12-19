@@ -14,6 +14,8 @@ var (
 	ErrSignature = errors.New("registry index signature invalid")
 	// ErrIndex means the signed index has invalid content.
 	ErrIndex = errors.New("registry index invalid")
+	// ErrVersion means a module version in the index is not a safe version string.
+	ErrVersion = errors.New("module version is not valid")
 	// ErrExpired means the index is past its expires timestamp.
 	ErrExpired = errors.New("registry index expired")
 	// ErrStale means the index sequence is lower than the last one seen.

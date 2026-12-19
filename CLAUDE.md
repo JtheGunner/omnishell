@@ -215,7 +215,11 @@ files matters more than any single file:
    The signature is checked before parsing; `registry-state.json` (last seen
    `sequence` per URL) is written via `atomicfile` only after all checks pass,
    an unreadable file aborts, and it is never part of a `backup.Session`.
-   It imports neither `cli` nor `engine`; no command uses it yet.
+   It imports neither `cli` nor `engine`. `omnishell registry install`
+   (`internal/cli/registry.go`, preview in `registry_preview.go`, escaping in
+   `escape.go`) is its caller: HTTP client, downloader, clock and the terminal
+   check are injected through `RegistryDeps`. The preview reads the files that
+   `modarchive.Install` then swaps in; keep it that way (no second extraction).
 
 ### Key invariants to preserve when touching engine/apply code
 
