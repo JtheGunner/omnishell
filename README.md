@@ -228,8 +228,40 @@ signature or checksum error leaves existing module folders unchanged.
 Remaining risks: the module's shell snippets run in every new shell, so the
 preview is only as good as your reading of it; there is no command to remove a
 registry module yet (run `omnishell disable <id>`, `omnishell apply`, then
-delete `modules/<id>/`); `registry update` and a `doctor` check for registry
-modules are not available yet.
+delete `modules/<id>/`).
+
+#### Updating a module: `omnishell registry update <id>`
+
+```sh
+omnishell registry update greeter                   # diff, then asks [y/N]
+omnishell registry update greeter --allow-hooks     # also approve new hooks/fallbacks
+```
+
+Looks in the registry the module was installed from (the URL in its
+`.registry.toml`; an update never switches source) for a strictly newer
+version. Without one it prints "up to date" and changes nothing; an older or
+not comparable version is never installed (going back is `registry install
+<id> --version <v> --allow-downgrade`). Before you confirm it prints the
+packages, fallbacks and hooks of the new version and a diff of every file
+against the installed version, with the same visible escapes as `install`.
+Only a folder with a matching `.registry.toml` is replaced.
+
+| Flag | Meaning |
+|------|---------|
+| `--registry <name-or-url>` | Only narrows the registries at the recorded URL; it cannot point an update at another source |
+| `--allow-hooks` | Approve the module's hooks and fallbacks, including new ones. **No sandbox.** |
+| `--discard-local-changes` | Replace the folder although its files differ from the install record (changed, missing or additional files). Without it the command lists them and stops. `--yes` never implies it. |
+| `-y`, `--yes` | Skip the update confirmation only. Without `--yes` a terminal is required. |
+
+The stored hook approval is kept. If the new version brings a hook file or a
+fallback the installed one did not have, you are asked a second question; with
+`--yes` the module is updated with hooks and fallbacks switched off
+(`allow_hooks = false`) and the output says how to approve them. Changed
+content of an already approved hook appears in the diff and is covered by the
+normal confirmation: the approval is a speed bump, not a sandbox. The diff is
+against the installed files as recorded; a file you edited locally has no
+recorded content (only its hash), so it is shown in full instead. `omnishell
+apply` never updates a registry module and never uses the network for it.
 
 Each managed rc file gets **exactly one** marker block, appended at the end:
 
@@ -386,7 +418,7 @@ reference, the template context, and a worked example.
 ## 🚧 Not in v1
 
 - fish support
-- a registry client beyond `registry install`: `registry update`, removing a registry module, search and ratings; installing modules from an arbitrary URL
+- a registry client beyond `registry install` and `registry update`: removing a registry module, search and ratings; installing modules from an arbitrary URL
 - profiles (different module sets per machine)
 - Windows / PowerShell
 

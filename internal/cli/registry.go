@@ -72,9 +72,9 @@ func (d RegistryDeps) stdinIsTerminal() bool {
 func newRegistryCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "registry",
-		Short: "Install modules from a remote module registry",
+		Short: "Install and update modules from a remote module registry",
 	}
-	cmd.AddCommand(newRegistryInstallCmd())
+	cmd.AddCommand(newRegistryInstallCmd(), newRegistryUpdateCmd())
 	return cmd
 }
 
@@ -257,15 +257,32 @@ func isBuiltinID(reg module.Registry, id string) bool {
 // returns the single registry module that matches. Several matching registries
 // are an error: the user picks one with --registry.
 func selectCandidate(ctx context.Context, deps RegistryDeps, cfg config.Config, o registryInstallOptions, statePath string) (candidate, error) {
+	what := o.id
+	if o.version != "" {
+		what += " version " + o.version
+	}
+	return selectCandidateWith(ctx, deps, cfg, o.registryName, what, statePath,
+		func(mods []registry.Module) (registry.Module, bool, error) { return pickVersion(mods, o.id, o.version) })
+}
+
+// noCandidateError means no eligible registry offered what was asked for.
+type noCandidateError struct{ what string }
+
+func (e noCandidateError) Error() string { return "no registry offers " + e.what }
+
+// selectCandidateWith is selectCandidate with the choice of module entry left
+// to pick, which returns false when a registry offers nothing suitable.
+func selectCandidateWith(ctx context.Context, deps RegistryDeps, cfg config.Config, registryName, what, statePath string,
+	pick func([]registry.Module) (registry.Module, bool, error)) (candidate, error) {
 	names := make([]string, 0, len(cfg.Registries))
 	for name, rc := range cfg.Registries {
-		if o.registryName == "" || o.registryName == name || o.registryName == rc.URL {
+		if registryName == "" || registryName == name || registryName == rc.URL {
 			names = append(names, name)
 		}
 	}
 	sort.Strings(names)
 	if len(names) == 0 {
-		return candidate{}, fmt.Errorf("no registry named or located at %q in [registries]", o.registryName)
+		return candidate{}, fmt.Errorf("no registry named or located at %q in [registries]", registryName)
 	}
 
 	var found []candidate
@@ -275,7 +292,7 @@ func selectCandidate(ctx context.Context, deps RegistryDeps, cfg config.Config, 
 		if err != nil {
 			return candidate{}, fmt.Errorf("registry %s: %w", name, err)
 		}
-		m, ok, err := pickVersion(idx.Modules, o.id, o.version)
+		m, ok, err := pick(idx.Modules)
 		if err != nil {
 			return candidate{}, fmt.Errorf("registry %s: %w", name, err)
 		}
@@ -285,11 +302,7 @@ func selectCandidate(ctx context.Context, deps RegistryDeps, cfg config.Config, 
 	}
 	switch len(found) {
 	case 0:
-		what := o.id
-		if o.version != "" {
-			what += " version " + o.version
-		}
-		return candidate{}, fmt.Errorf("no registry offers %s", what)
+		return candidate{}, noCandidateError{what}
 	case 1:
 		return found[0], nil
 	}
@@ -297,7 +310,7 @@ func selectCandidate(ctx context.Context, deps RegistryDeps, cfg config.Config, 
 	for _, c := range found {
 		list = append(list, fmt.Sprintf("%s (%s)", c.name, c.cfg.URL))
 	}
-	return candidate{}, fmt.Errorf("several registries offer %s: %s; choose one with --registry <name-or-url>", o.id, strings.Join(list, ", "))
+	return candidate{}, fmt.Errorf("several registries offer %s: %s; choose one with --registry <name-or-url>", what, strings.Join(list, ", "))
 }
 
 // pickVersion returns the requested version of id, or the highest semantic
