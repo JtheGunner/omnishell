@@ -4,6 +4,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-19
+
 ### Added
 - `omnishell registry update <id>` updates a registry module to a strictly
   newer version from the registry it was installed from, after printing the
@@ -30,9 +32,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   fallbacks are dropped when the plan is computed; a malformed record skips the
   module and is reported like any malformed user module.
 - `[registries.<name>]` tables in `config.toml` (HTTPS `url`, Ed25519 `keys`)
-  and the groundwork to verify a registry's signed `index.toml`: signature,
-  expiry, `sequence` replay protection (`registry-state.json`) and content
-  checks. No command uses it yet; `config sync` keeps the tables untouched.
+  configure the module registries. `registry install` and `registry update`
+  verify a registry's signed `index.toml` first: signature, expiry, `sequence`
+  replay protection (`registry-state.json`) and content checks. `config sync`
+  keeps the tables untouched.
 - `dutix` module (macOS only; zsh, bash): installs
   [dutix](https://github.com/jackchuka/dutix), a command-line tool that manages
   the default apps for file extensions, UTIs and URL schemes, and loads its tab
@@ -49,6 +52,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   its `.registry.toml` and reports changed, missing and additional files and a
   changed execute permission as drift (exit 3). `doctor --fix` points to
   `omnishell registry install` for it.
+- The pinned fallback versions of these modules moved: `atuin` v18.28.0,
+  `broot` v1.63.0, `fzf` v0.76.0, `mise` v2026.12.8, `starship` v1.28.0,
+  `welcome` (fastfetch) 2.72.0 and `zsh-completions` 0.36.0.
 
 ### Fixed
 - `config sync --write` no longer removes or separates the comment lines
@@ -465,7 +471,8 @@ Initial release.
   Homebrew tap formula push, per-OS CI (vet, race tests, lint) and opt-in
   per-distro E2E tests.
 
-[Unreleased]: https://github.com/JtheGunner/omnishell/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/JtheGunner/omnishell/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/JtheGunner/omnishell/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/JtheGunner/omnishell/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/JtheGunner/omnishell/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/JtheGunner/omnishell/compare/v0.8.0...v0.9.0
