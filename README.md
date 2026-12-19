@@ -352,6 +352,14 @@ reference, the template context, and a worked example.
   group- or world-writable completion directories of the `zsh-completions`
   module and prints the `chmod go-w` command; it never changes permissions
   itself.
+- `omnishell doctor` also compares every registry module (a user module with a
+  `.registry.toml`) with the per-file SHA-256 hashes and execute bits recorded
+  at install time. Changed, missing and additional files and a changed execute
+  permission are reported as `registry-module-drift` (exit 3); `doctor --fix`
+  does not repair it and points to `omnishell registry install` instead. The
+  check is offline and skips local and built-in modules. It catches accidental
+  edits and incomplete writes, not an attacker who can also change
+  `.registry.toml`.
 - `omnishell rollback` restores files and the lockfile from a backup snapshot (see Commands) — but never packages or vendored files, and
   `config.toml` only from a snapshot `omnishell config sync --write` took. The one-time backup `omnishell init` takes of your rc file
   before inserting the marker block is a snapshot like any other: rolling back

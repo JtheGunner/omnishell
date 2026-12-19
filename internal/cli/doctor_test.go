@@ -162,3 +162,37 @@ func TestDoctorCommandNeverAppliedExitsThree(t *testing.T) {
 		t.Fatalf("doctor stdout missing never-applied finding:\n%s", out.String())
 	}
 }
+
+func TestDoctorFixPointsToRegistryInstallForRegistryDrift(t *testing.T) {
+	_, configDir := applyForDoctor(t)
+	modDir := filepath.Join(configDir, "modules", "regmod")
+	if err := os.MkdirAll(modDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest := "platforms = [\"macos\", \"linux\"]\nshells = [\"zsh\", \"bash\"]\n\n[module]\nid = \"regmod\"\nname = \"Regmod\"\ndescription = \"d\"\nversion = \"1.0.0\"\nschema = 1\n"
+	if err := os.WriteFile(filepath.Join(modDir, "manifest.toml"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	meta := "registry_url = \"https://example.com/reg\"\nversion = \"1.0.0\"\narchive_sha256 = \"" + strings.Repeat("a", 64) +
+		"\"\n\n[[files]]\npath = \"manifest.toml\"\nsha256 = \"" + strings.Repeat("b", 64) + "\"\nexecutable = false\n"
+	if err := os.WriteFile(filepath.Join(modDir, ".registry.toml"), []byte(meta), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var out, errb bytes.Buffer
+	if code := cli.Execute([]string{"doctor"}, &out, &errb); code != 3 {
+		t.Fatalf("doctor exit %d, want 3\n%s%s", code, out.String(), errb.String())
+	}
+	if !strings.Contains(out.String(), "registry-module-drift:regmod") {
+		t.Fatalf("missing finding:\n%s", out.String())
+	}
+
+	out.Reset()
+	errb.Reset()
+	if code := cli.Execute([]string{"doctor", "--fix", "--yes"}, &out, &errb); code != 3 {
+		t.Fatalf("doctor --fix exit %d, want 3", code)
+	}
+	if !strings.Contains(errb.String(), "omnishell registry install") || strings.Contains(errb.String(), "run 'omnishell apply'") {
+		t.Fatalf("hint = %q, want registry install and no apply", errb.String())
+	}
+}
