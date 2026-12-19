@@ -85,13 +85,15 @@ not built. For how the features work, see the [README](../README.md),
   latest tag.
 - **Not covered:** background updates and module updates.
 
-## Remote module registry (proposal, not implemented)
+## Remote module registry (proposal, partly implemented)
 
 Modules come from the binary (built-in) and `~/.config/omnishell/modules/`.
 A remote registry would add a third source. A module's `zsh.tmpl` / `bash.tmpl`
 is shell code that runs in every new shell, so a registry is a code-distribution
 channel: authenticity and honesty about residual risk matter more than
-convenience. This section records the proposed design; nothing here is built.
+convenience. This section records the proposed design. Built so far: the
+`[registries]` config tables and `internal/registry`, which fetches the index and
+checks signature, expiry, sequence and content. Everything else is still proposal.
 
 - **Hosting:** this project operates no registry. A registry is any HTTPS
   location that serves a signed `index.toml` and one archive per module

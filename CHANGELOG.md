@@ -5,12 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `[registries.<name>]` tables in `config.toml` (HTTPS `url`, Ed25519 `keys`)
+  and the groundwork to verify a registry's signed `index.toml`: signature,
+  expiry, `sequence` replay protection (`registry-state.json`) and content
+  checks. No command uses it yet; `config sync` keeps the tables untouched.
 - `dutix` module (macOS only; zsh, bash): installs
   [dutix](https://github.com/jackchuka/dutix), a command-line tool that manages
   the default apps for file extensions, UTIs and URL schemes, and loads its tab
   completion when the `completion` module is active. It comes from the author's
   third-party Homebrew tap `jackchuka/tap` (`jackchuka/tap/dutix`) and is not
   pinned to a version. On Linux `apply` skips the module.
+
+### Fixed
+- `config sync --write` no longer removes or separates the comment lines
+  directly above the table that follows a removed or extended module table.
 
 ## [0.11.0] - 2026-11-28
 
