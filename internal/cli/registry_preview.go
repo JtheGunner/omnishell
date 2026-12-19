@@ -50,6 +50,10 @@ type installPreview struct {
 	Manifest     module.Manifest
 	Files        []previewFile
 	AllowHooks   bool
+	// Verdict replaces the default statement about whether hooks and fallbacks
+	// run. `registry update` sets it, because its answer depends on the stored
+	// approval. It is a fixed string of omnishell's own, never registry text.
+	Verdict string
 }
 
 // hooksAndFallbacks reports whether the module ships hook scripts or package
@@ -134,6 +138,19 @@ func wrapRows(s string, width int) []string {
 // registry goes through Escape; template and hook files are printed in full,
 // each line behind a numbered gutter.
 func printPreview(w io.Writer, p installPreview) {
+	printSummary(w, p)
+	out := previewWriter{w}
+	files := append([]previewFile(nil), p.Files...)
+	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
+	for _, f := range files {
+		printFile(out, f)
+	}
+	out.raw("\n")
+}
+
+// printSummary writes everything of the preview except the file contents:
+// module header, packages, fallbacks, hooks and the hooks warning.
+func printSummary(w io.Writer, p installPreview) {
 	out := previewWriter{w}
 	esc := escapeInline
 	m := p.Manifest
@@ -173,6 +190,9 @@ func printPreview(w io.Writer, p installPreview) {
 	if p.AllowHooks {
 		verdict = "WILL RUN on apply (--allow-hooks)"
 	}
+	if p.Verdict != "" {
+		verdict = p.Verdict
+	}
 
 	out.raw("\nFallbacks (clone or download and build code, %s):\n", verdict)
 	if fallbackCount == 0 {
@@ -205,18 +225,10 @@ func printPreview(w io.Writer, p installPreview) {
 			"privileges (and sudo, if a script asks for it). This is no sandbox: the\n" +
 			"only protection is that you read it now.\n")
 	}
-
-	files := append([]previewFile(nil), p.Files...)
-	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
-	for _, f := range files {
-		printFile(out, f)
-	}
-	out.raw("\n")
 }
 
 // printFile prints one file's header, warnings, numbered content and footer.
 func printFile(out previewWriter, f previewFile) {
-	text, count := Escape(string(f.Content))
 	name := escapeInline(f.Name)
 	mode := ""
 	if f.Executable {
@@ -224,20 +236,16 @@ func printFile(out previewWriter, f previewFile) {
 	}
 	out.raw("\n")
 	out.wrapped("===== ", fmt.Sprintf("%s (%d bytes%s) =====", name, len(f.Content), mode))
+	printFileBody(out, f)
+}
+
+// printFileBody prints the warnings, numbered content and footer of f, after
+// the caller printed the header.
+func printFileBody(out previewWriter, f previewFile) {
+	text, count := Escape(string(f.Content))
+	name := escapeInline(f.Name)
 	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
-	if count > 0 {
-		out.wrapped("WARNING: ", fmt.Sprintf("%s contains %d control, invisible or invalid characters, shown as escapes below.", name, count))
-	}
-	long, runs := 0, len(spaceRunRe.FindAllString(text, -1))
-	for _, line := range lines {
-		if displayWidth(line) > previewContentWidth {
-			long++
-		}
-	}
-	if long > 0 || runs > 0 {
-		out.wrapped("WARNING: ", fmt.Sprintf("%s has %d lines longer than %d columns (wrapped below) and %d runs of %d or more spaces.",
-			name, long, previewContentWidth, runs, longSpaceRun))
-	}
+	printFileWarnings(out, name, text, lines, count)
 	// Every content row sits behind a gutter that content cannot forge, so a
 	// line of the file can never pass for a header, footer or verdict, however
 	// long it is.
@@ -251,6 +259,24 @@ func printFile(out previewWriter, f previewFile) {
 		}
 	}
 	out.wrapped("===== ", "end of "+name+" =====")
+}
+
+// printFileWarnings reports hidden characters, over-long lines and long runs
+// of spaces in an escaped file text. name is already escaped.
+func printFileWarnings(out previewWriter, name, text string, lines []string, count int) {
+	if count > 0 {
+		out.wrapped("WARNING: ", fmt.Sprintf("%s contains %d control, invisible or invalid characters, shown as escapes below.", name, count))
+	}
+	long, runs := 0, len(spaceRunRe.FindAllString(text, -1))
+	for _, line := range lines {
+		if displayWidth(line) > previewContentWidth {
+			long++
+		}
+	}
+	if long > 0 || runs > 0 {
+		out.wrapped("WARNING: ", fmt.Sprintf("%s has %d lines longer than %d columns (wrapped below) and %d runs of %d or more spaces.",
+			name, long, previewContentWidth, runs, longSpaceRun))
+	}
 }
 
 func printField(out previewWriter, name, value string) {

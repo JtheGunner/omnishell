@@ -79,7 +79,9 @@ apk    = ["direnv"]
 type = "git"                                    # "git", or "release" (see below)
 repo = "https://github.com/direnv/direnv.git"   # clone source
 dest = "{{.VendorDir}}/direnv"                  # clone target (templated)
-ref  = "v2.37.1"                                # optional tag or branch to clone;
+ref  = "v2.37.1"                                # optional tag or branch to clone (letters,
+                                                #   digits, . _ + - and /; max 128; no ".."
+                                                #   or empty/"." path segment);
                                                 #   built-in modules always pin a
                                                 #   release tag. Without it the
                                                 #   default branch is cloned and

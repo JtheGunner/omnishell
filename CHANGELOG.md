@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `omnishell registry update <id>` updates a registry module to a strictly
+  newer version from the registry it was installed from, after printing the
+  packages, fallbacks and hooks and a diff of every file against the installed
+  version (visible escapes as in `install`). Nothing happens without a newer
+  version; an older or not comparable version is never installed. The stored
+  hook approval is kept; new hooks or fallbacks (any change to what a fallback executes or
+  downloads, except `ref` and `sha256`) need a second answer (`--yes`
+  never grants it and switches hooks off instead). Local changes to the folder
+  stop the update unless `--discard-local-changes` is given. `apply` never
+  updates modules.
 - `omnishell registry install <id>` installs a module from a pinned registry
   after printing a preview of packages, fallbacks, hooks and the full text of
   every file (control characters, invisible Unicode and invalid UTF-8 shown as
@@ -14,8 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   fallbacks only with `--allow-hooks` (no sandbox). `--registry` picks between
   registries that offer the same id, `--version` picks a version, `--yes` skips
   only the confirmation. Removing a registry module is manual (`disable`,
-  `apply`, delete the folder); `registry update` and the `doctor` check are not
-  part of this change.
+  `apply`, delete the folder).
 - A user module folder with a `.registry.toml` is recognised as a registry
   module. Without `allow_hooks` in its `[decisions]` table its hooks and
   fallbacks are dropped when the plan is computed; a malformed record skips the

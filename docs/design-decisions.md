@@ -85,7 +85,7 @@ not built. For how the features work, see the [README](../README.md),
   latest tag.
 - **Not covered:** background updates and module updates.
 
-## Remote module registry (`registry install` implemented; `update` and the `doctor` check pending)
+## Remote module registry (`registry install`, `registry update` and the `doctor` check implemented)
 
 Modules come from the binary (built-in) and `~/.config/omnishell/modules/`.
 A remote registry would add a third source. A module's `zsh.tmpl` / `bash.tmpl`
@@ -94,8 +94,8 @@ channel: authenticity and honesty about residual risk matter more than
 convenience. This section records the design. Built so far: the
 `[registries]` config tables, `internal/registry` (fetches the index and checks
 signature, expiry, sequence and content), `internal/modarchive`, the hooks gate,
-and `omnishell registry install` with its preview. `registry update` and the
-`doctor` check are still proposal.
+`omnishell registry install` with its preview, `registry update` and the
+`doctor` check.
 
 - **Hosting:** this project operates no registry. A registry is any HTTPS
   location that serves a signed `index.toml` and one archive per module
@@ -241,6 +241,53 @@ and `omnishell registry install` with its preview. `registry update` and the
   preview is a human check: it cannot tell harmless from harmful shell code, and
   a local attacker who can write to `modules/` between preview and swap is out
   of scope.
+- **`registry update` as built** (`internal/cli/registry_update.go`,
+  `registry_diff.go`): `omnishell registry update <id>` reads the module's
+  `.registry.toml` (a folder without a valid one is never replaced) and asks only
+  the registries in `[registries]` whose URL equals the recorded `registry_url`,
+  so an update never switches source; `--registry` can only narrow that set, and
+  a recorded registry that is no longer configured is an error. It takes the
+  highest version that is strictly newer than the installed one. Nothing newer is
+  "up to date" (exit 0, nothing changed); versions that cannot be compared with
+  the installed one are never installed, and if only such versions exist the
+  command fails with a pointer to `install --version ... --allow-downgrade`.
+  There is no `--version` and no `--allow-downgrade`. Like `install`, it checks
+  for a terminal (or `--yes`) before any network access. The folder is compared
+  with the recorded hashes first (`module.RegistryFolderChanges`, shared with
+  `doctor`): any changed, missing or additional file stops the command with
+  exit 1 unless `--discard-local-changes` is given (`--yes` never implies it).
+  The record keeps only hashes, so the "installed version" side of the diff is
+  the on-disk content of every file that still matches its hash; a locally
+  edited or deleted file is shown in full as new content, never diffed against
+  the edit. The preview is the install preview without the file bodies (header,
+  packages, fallbacks, hooks), the hooks that are new, then per file a line diff
+  (own LCS, 3 lines of context, no dependency; a huge changed middle falls back
+  to remove-all/add-all). Diff rows sit behind the same non-forgeable gutter
+  (`%4d` line number, a `+`/`-`/space marker, `| `), are escaped and hard-wrapped
+  at 80 columns with the continuation gutter. Approval: `allow_hooks` is kept.
+  New means a hook file name that the record does not list, or a fallback that
+  differs from every installed one in anything it executes or downloads, that
+  is everything except `ref` and the asset `sha256` values: type, repo, dest,
+  bin, the whole `run` argv, requires, replaces and every asset's os, arch,
+  goarm, un-rendered URL template and member (compared as a JSON encoding, so
+  argv boundaries are unambiguous). A fallback is a command, not hook text, so
+  a changed build command or download host needs a new approval. If the
+  installed manifest cannot be read back intact every fallback counts as new.
+  Because `ref` may change without a new approval, it must not be able to steer
+  a path: manifest validation (`module.ValidFallbackRef`, for built-in and user
+  modules alike) accepts only `[0-9A-Za-z][0-9A-Za-z._+/-]*`, at most 128
+  characters, with no `..` and no empty or `.` segment; anything else (`../x`,
+  `a//b`, `-x`, spaces, `:`, `@`, `?`, `#`, `%`) makes the manifest invalid. As
+  a second guard `registry update` treats a fallback with an invalid ref as new. Only new ones trigger a second, separate
+  question; `--allow-hooks` answers it in advance (and approves a module that
+  was installed without approval). `--yes` never grants it: the module is updated
+  with `allow_hooks = false` and the output says how to approve it. Declining the
+  second question does the same. Changed content of an already approved hook is
+  shown in the diff and covered by the normal confirmation; the approval is a
+  speed bump, not a sandbox. The new folder is swapped in with
+  `modarchive.Install` after `.registry.toml` was written into the temp folder.
+  `apply` is unchanged: `internal/engine` has no dependency on `internal/registry`
+  or `internal/modarchive` (a test enforces it), so it cannot fetch anything.
 - **Offline behaviour:** only `registry install` and `registry update` use the
   network. `apply`, `doctor` and the other commands read the local copy, so
   built-in and local modules behave as before without a network.

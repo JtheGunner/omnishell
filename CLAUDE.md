@@ -218,7 +218,10 @@ files matters more than any single file:
    It imports neither `cli` nor `engine`. `omnishell registry install`
    (`internal/cli/registry.go`, preview in `registry_preview.go`, escaping in
    `escape.go`) is its caller: HTTP client, downloader, clock and the terminal
-   check are injected through `RegistryDeps`. The preview reads the files that
+   check are injected through `RegistryDeps`. `omnishell registry update`
+   (`registry_update.go`, own line diff in `registry_diff.go`) reuses
+   `selectCandidateWith`; `internal/engine` must never import this package or
+   `modarchive` (a test enforces it). The preview reads the files that
    `modarchive.Install` then swaps in; keep it that way (no second extraction).
 
 ### Key invariants to preserve when touching engine/apply code
