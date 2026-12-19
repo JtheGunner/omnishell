@@ -9,6 +9,8 @@ import (
 type MockResponse struct {
 	Out []byte
 	Err error
+	// Stderr is only returned by RunCapturingStderr.
+	Stderr string
 }
 
 // MockRunner is a Runner backed by a response table.
@@ -26,6 +28,16 @@ func (m *MockRunner) Run(name string, args ...string) ([]byte, error) {
 		return r.Out, r.Err
 	}
 	return nil, nil
+}
+
+// RunCapturingStderr records the call like Run and also returns the canned stderr.
+func (m *MockRunner) RunCapturingStderr(name string, args ...string) ([]byte, string, error) {
+	key := strings.TrimSpace(name + " " + strings.Join(args, " "))
+	m.Calls = append(m.Calls, key)
+	if r, ok := m.Responses[key]; ok {
+		return r.Out, r.Stderr, r.Err
+	}
+	return nil, "", nil
 }
 
 // Look reports whether LookOK[name] is set.

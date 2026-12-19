@@ -81,13 +81,23 @@ repo = "https://github.com/direnv/direnv.git"   # clone source
 dest = "{{.VendorDir}}/direnv"                  # clone target (templated)
 ref  = "v2.37.1"                                # optional tag or branch to clone (letters,
                                                 #   digits, . _ + - and /; max 128; no ".."
-                                                #   or empty/"." path segment);
+                                                #   or empty/"." path segment; see "Fallback refs" below);
                                                 #   built-in modules always pin a
                                                 #   release tag. Without it the
                                                 #   default branch is cloned and
                                                 #   apply says "(unpinned)".
 run  = ["make", "-C", "{{.VendorDir}}/direnv", "install"]  # optional build/install argv
 requires = ["make"]                             # optional: tools the build needs; checked before cloning
+
+# Fallback refs: `ref` must name a real tag or branch. Install clones it with
+# `git clone --branch`; an update fetches `refs/tags/<ref>` and, if that fails,
+# `refs/heads/<ref>` only when the remote has no such tag (a network error does
+# not fall back). `git clone --branch` checks branches first, so avoid giving a
+# tag and a branch the same name. Rejected, so
+# the manifest is invalid: a ref starting with `refs/`, `pull/`,
+# `merge-requests/` or `changes/`, and any hexadecimal object id (7 to 64
+# digits, full or abbreviated; a tag such as `2024` is fine). Release fallbacks
+# share this check. A lockfile that recorded a now-invalid ref needs no change.
 
 # `requires` entries are "tool" or "tool>=X.Y[.Z]". Before cloning, omnishell runs
 # `<tool> --version`; a tool that cannot be run counts as missing, and one with a

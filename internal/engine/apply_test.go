@@ -810,7 +810,7 @@ func (s fzfSandbox) statusKey() string {
 }
 
 func (s fzfSandbox) fetchKey() string {
-	return "git -C " + s.cloneDir() + " fetch --depth 1 " + fzfRepo + " v0.1.0"
+	return "git -C " + s.cloneDir() + " fetch --depth 1 " + fzfRepo + " refs/tags/v0.1.0"
 }
 
 func (s fzfSandbox) initBash(t *testing.T) string {
@@ -866,7 +866,7 @@ func TestApplyUpdatesAnExistingCloneOnceAndThenSettles(t *testing.T) {
 	if _, err := s.apply(t); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	if !anyCallContains(runner.Calls, "fetch --depth 1 "+fzfRepo+" v0.1.0") || !anyCallContains(runner.Calls, "checkout --detach FETCH_HEAD") {
+	if !anyCallContains(runner.Calls, "fetch --depth 1 "+fzfRepo+" refs/tags/v0.1.0") || !anyCallContains(runner.Calls, "checkout --detach FETCH_HEAD") {
 		t.Fatalf("the clone was not moved to the pinned tag from the manifest's repo: %v", runner.Calls)
 	}
 	if !strings.Contains(s.out.String(), "updating fzf fallback to v0.1.0") {
@@ -930,7 +930,10 @@ func TestApplyKeepsAModifiedFallbackCloneAndSettles(t *testing.T) {
 func TestApplyKeepsTheModuleWhenTheFallbackUpdateFails(t *testing.T) {
 	runner := &pkgmgr.MockRunner{}
 	s := newFzfSandbox(t, runner)
-	runner.Responses = map[string]pkgmgr.MockResponse{s.fetchKey(): {Err: errors.New("network down")}}
+	runner.Responses = map[string]pkgmgr.MockResponse{
+		s.fetchKey(): {Err: errors.New("network down")},
+		strings.Replace(s.fetchKey(), "refs/tags/", "refs/heads/", 1): {Err: errors.New("network down")},
+	}
 	s.populateClone(t)
 
 	res, err := s.apply(t)

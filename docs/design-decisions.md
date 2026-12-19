@@ -277,7 +277,21 @@ signature, expiry, sequence and content), `internal/modarchive`, the hooks gate,
   a path: manifest validation (`module.ValidFallbackRef`, for built-in and user
   modules alike) accepts only `[0-9A-Za-z][0-9A-Za-z._+/-]*`, at most 128
   characters, with no `..` and no empty or `.` segment; anything else (`../x`,
-  `a//b`, `-x`, spaces, `:`, `@`, `?`, `#`, `%`) makes the manifest invalid. As
+  `a//b`, `-x`, spaces, `:`, `@`, `?`, `#`, `%`) makes the manifest invalid.
+  The ref must also name a real tag or branch, so install and update fetch the
+  same state: a ref starting with `refs/`, `pull/`, `merge-requests/` or
+  `changes/` and any hexadecimal object id (7 to 64 digits, so `2024` stays a
+  valid tag) is rejected. `UpdateGitFallback` resolves the ref with
+  `fetch refs/tags/<ref>` and, only when the remote reports "couldn't find
+  remote ref", `refs/heads/<ref>` (no `ls-remote`, one git call for a tag; any
+  other tag-fetch error, such as a network failure, is returned without trying
+  the branch). `git clone --branch` checks branches first, so a name that is
+  both a tag and a branch resolves to the branch on install and to the tag on
+  update: do not give a tag and a branch the same name.
+  The check is shared, so `type = "release"` fallbacks follow it too
+  (`release.go` is untouched). A lockfile that recorded a now-invalid
+  `fallback_ref` needs no migration: lockfiles are not validated, and a
+  malformed user module is only skipped and reported. As
   a second guard `registry update` treats a fallback with an invalid ref as new. Only new ones trigger a second, separate
   question; `--allow-hooks` answers it in advance (and approves a module that
   was installed without approval). `--yes` never grants it: the module is updated

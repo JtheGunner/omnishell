@@ -178,6 +178,17 @@ func ParseManifest(data []byte) (Manifest, error) {
 // must start with an alphanumeric character and use only a conservative set.
 var fallbackRefRe = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z._+/-]*$`)
 
+// fallbackObjectIDRe matches full or abbreviated hexadecimal object ids (7 to
+// 64 digits, covering SHA-1 and SHA-256). A shorter run stays allowed so tags
+// such as "2024" keep working.
+var fallbackObjectIDRe = regexp.MustCompile(`^[0-9a-fA-F]{7,64}$`)
+
+// fallbackRefNamespaces are first path segments that name a forge's review
+// refs or git's full ref namespace rather than a tag or branch.
+var fallbackRefNamespaces = map[string]bool{
+	"refs": true, "pull": true, "merge-requests": true, "changes": true,
+}
+
 // maxFallbackRefLen caps the length of a fallback ref.
 const maxFallbackRefLen = 128
 
@@ -185,7 +196,10 @@ const maxFallbackRefLen = 128
 // ref flows into a git checkout and into release URLs, and `registry update`
 // lets it change without a new approval, so it must not be able to steer a
 // path: every "/"-separated segment is non-empty and neither "." nor "..", and
-// ".." never appears. An empty ref (no pin) is valid here.
+// ".." never appears. The ref must name a real tag or branch: full ref names
+// ("refs/..."), review refs ("pull/...", "merge-requests/...", "changes/...")
+// and object ids (7 to 64 hex digits) are rejected, so install and update
+// resolve the same state. An empty ref (no pin) is valid here.
 func ValidFallbackRef(ref string) bool {
 	if ref == "" {
 		return true
@@ -193,12 +207,13 @@ func ValidFallbackRef(ref string) bool {
 	if len(ref) > maxFallbackRefLen || !fallbackRefRe.MatchString(ref) || strings.Contains(ref, "..") {
 		return false
 	}
-	for _, seg := range strings.Split(ref, "/") {
+	segments := strings.Split(ref, "/")
+	for _, seg := range segments {
 		if seg == "" || seg == "." {
 			return false
 		}
 	}
-	return true
+	return (len(segments) == 1 || !fallbackRefNamespaces[segments[0]]) && !fallbackObjectIDRe.MatchString(ref)
 }
 
 var validOptionTypes = map[string]bool{
@@ -276,7 +291,7 @@ func ValidateManifest(m Manifest) error {
 	}
 	for _, fb := range m.Packages.Fallback {
 		if !ValidFallbackRef(fb.Ref) {
-			return e("packages.fallback.ref", fmt.Sprintf("must match %s, be at most %d characters and have no empty, \".\" or \"..\" path segment: %s",
+			return e("packages.fallback.ref", fmt.Sprintf("must match %s, be at most %d characters and have no empty, \".\" or \"..\" path segment, must not start with refs/, pull/, merge-requests/ or changes/ and must not be a hexadecimal object id (7 to 64 digits): %s",
 				fallbackRefRe.String(), maxFallbackRefLen, fb.Ref))
 		}
 	}
