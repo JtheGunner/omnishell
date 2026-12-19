@@ -22,7 +22,6 @@ type entry struct {
 	body string
 	mode int64
 	link string
-	size int64 // header size override when non-zero
 }
 
 func reg(name, body string) entry {
