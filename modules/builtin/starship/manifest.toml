@@ -23,21 +23,21 @@ apk    = ["starship"]
 [[packages.fallback]]
 type = "release"
 repo = "https://github.com/starship/starship"
-ref  = "v1.28.0"
+ref  = "v1.28.1"
 bin  = "starship"
 
 [[packages.fallback.assets]]
 os     = "linux"
 arch   = "amd64"
 url    = "https://github.com/starship/starship/releases/download/{{.Ref}}/starship-x86_64-unknown-linux-musl.tar.gz"
-sha256 = "fbb1a6b10f148b0cc7a174601430d0f29b80df2a115f2ab2cfc3b1c744df0e04"
+sha256 = "e37c84a07c3ed34da273934c2474380ddac1f1c67a6593051e8a938b04e3e168"
 member = "starship"
 
 [[packages.fallback.assets]]
 os     = "linux"
 arch   = "arm64"
 url    = "https://github.com/starship/starship/releases/download/{{.Ref}}/starship-aarch64-unknown-linux-musl.tar.gz"
-sha256 = "d29296faadd11db877086492dca0a3e8bb042ddaf9c3501323102a35ea20a499"
+sha256 = "d75976c3c9dc52da148657e7615ac04f7aa93ae0c87e5c67cd938e252812bdb4"
 member = "starship"
 
 # One armv6-compatible hard-float build serves every 32-bit ARM variant.
@@ -45,13 +45,13 @@ member = "starship"
 os     = "linux"
 arch   = "arm"
 url    = "https://github.com/starship/starship/releases/download/{{.Ref}}/starship-arm-unknown-linux-musleabihf.tar.gz"
-sha256 = "c3f587e1fc7fc0c1f2149964fc320485e043a8ca47d0affc91f217df31bd288a"
+sha256 = "560a789306e9c4bd8846755c0e4f6a01b0aecfcf55026b1ccd17da1bdc30d5b1"
 member = "starship"
 
 [[packages.fallback]]
 type = "git"
 repo = "https://github.com/starship/starship.git"
 dest = "{{.VendorDir}}/starship"
-ref  = "v1.28.0"
+ref  = "v1.28.1"
 run  = ["cargo", "install", "--locked", "--path", "{{.VendorDir}}/starship", "--root", "{{.VendorDir}}"]
 requires = ["cargo>=1.95"]
