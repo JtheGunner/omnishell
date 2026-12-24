@@ -35,16 +35,10 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
-    # Both legs run on ubuntu-latest; the macOS leg cross-compiles and e2e.yml
-    # runs the binary on macOS every night.
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       - run: go build ./...
-        env:
-          GOOS: ${{ matrix.os == 'macos-latest' && 'darwin' || 'linux' }}
-          GOARCH: ${{ matrix.os == 'macos-latest' && 'arm64' || 'amd64' }}
-      - if: matrix.os == 'ubuntu-latest'
-        run: go run ./cmd/omnishell version
+      - run: go run ./cmd/omnishell version

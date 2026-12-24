@@ -33,12 +33,12 @@ the real system, so only run it in a disposable environment.
 
 CI (`.github/workflows/ci.yml`) runs vet, race tests (with a coverage summary
 in the job output), lint, and `govulncheck` on every push/PR; a build job
-compiles for ubuntu+macos and runs `omnishell version` on ubuntu. `.github/dependabot.yml`
+builds natively on ubuntu and macos and runs `omnishell version` on both. `.github/dependabot.yml`
 opens grouped weekly `gomod` / `github-actions` update PRs.
 Every workflow job runs on GitHub-hosted runners only: the repo is public, so
 fork code must never reach a self-hosted machine. Do not add self-hosted runners.
-`ci.yml` (`test`, `vuln`, both `build` legs) and `docs-drift.yml` run on
-`ubuntu-latest`; the macOS `build` leg cross-compiles there with `GOOS=darwin`.
+`ci.yml` (`test`, `vuln`) and `docs-drift.yml` run on `ubuntu-latest`; the
+`build` legs run on `${{ matrix.os }}` (`ubuntu-latest`, `macos-latest`).
 `e2e.yml` runs nightly on `ubuntu-latest` (distro container matrix) and
 `macos-latest`; `dependabot-review.yml` requests the owner as reviewer on
 Dependabot PRs, and `fallback-tags.yml` is a weekly cron.

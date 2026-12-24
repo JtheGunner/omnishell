@@ -19,7 +19,9 @@ func TestWorkflowsUseOnlyGitHubHostedRunners(t *testing.T) {
 		t.Fatal("no workflow files found")
 	}
 	runsOn := regexp.MustCompile(`(?m)^\s*runs-on:(.*)$`)
-	hosted := regexp.MustCompile(`^ (ubuntu-latest|macos-latest)$`)
+	// `${{ matrix.os }}` is allowed because every `os:` matrix is checked below.
+	hosted := regexp.MustCompile(`^ (ubuntu-latest|macos-latest|\$\{\{ matrix\.os \}\})$`)
+	osMatrix := regexp.MustCompile(`(?m)^\s*os:\s*\[(.*)\]\s*$`)
 	for _, file := range files {
 		data, err := os.ReadFile(file)
 		if err != nil {
@@ -35,7 +37,14 @@ func TestWorkflowsUseOnlyGitHubHostedRunners(t *testing.T) {
 		}
 		for _, match := range matches {
 			if !hosted.MatchString(match[1]) {
-				t.Errorf("%s runs a job on%s, want a fixed GitHub-hosted runner", name, match[1])
+				t.Errorf("%s runs a job on%s, want a GitHub-hosted runner", name, match[1])
+			}
+		}
+		for _, match := range osMatrix.FindAllStringSubmatch(string(data), -1) {
+			for _, value := range strings.Split(match[1], ",") {
+				if value = strings.TrimSpace(value); value != "ubuntu-latest" && value != "macos-latest" {
+					t.Errorf("%s has matrix os value %q, want a GitHub-hosted runner", name, value)
+				}
 			}
 		}
 	}
