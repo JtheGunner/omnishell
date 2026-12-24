@@ -13,8 +13,6 @@ permissions: {}
 jobs:
   request-review:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
-    # GitHub-hosted: the job holds a write token, needs no checkout and should not
-    # wait in the queue of the local runner.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Dependabot runs start with a read-only token; this raises it for this one call.

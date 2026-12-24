@@ -4,9 +4,7 @@ on:
   pull_request:
 jobs:
   test:
-    # Local self-hosted runner (see CLAUDE.md). A fork PR must never run there:
-    # the runner mounts the host's Docker socket, so it falls back to GitHub-hosted.
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted","local","docker","debian"]') }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -24,9 +22,7 @@ jobs:
       - uses: golangci/golangci-lint-action@v9
         with: { version-file: .golangci-lint-version }
   vuln:
-    # Local self-hosted runner (see CLAUDE.md). A fork PR must never run there:
-    # the runner mounts the host's Docker socket, so it falls back to GitHub-hosted.
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted","local","docker","debian"]') }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: golang/govulncheck-action@v1
@@ -39,9 +35,9 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
-    # Both legs run on the local Docker runner (fork PRs excepted). The macOS leg
-    # cross-compiles; e2e.yml runs the binary on macOS every night.
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON('["self-hosted","local","docker","debian"]') }}
+    # Both legs run on ubuntu-latest; the macOS leg cross-compiles and e2e.yml
+    # runs the binary on macOS every night.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
