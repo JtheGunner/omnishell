@@ -4,11 +4,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-29
+
 ### Changed
 - The `fallback-tags` workflow checks the Rust version of modules that build
   with `cargo`: it reads the crate's `rust-version` at the new tag, raises a
   `cargo>=X.Y` that is too low in the manifest and the README, and disables
   auto-merge when the version cannot be determined.
+- The pinned fallback versions of these modules moved: `atuin` v18.29.0,
+  `fzf` v0.77.0, `mise` v2026.12.21, `starship` v1.28.1 and `welcome`
+  (fastfetch) 2.73.1.
 
 ### Fixed
 - `pay-respects`: the source build failed because it pointed at the repository
@@ -487,7 +492,8 @@ Initial release.
   Homebrew tap formula push, per-OS CI (vet, race tests, lint) and opt-in
   per-distro E2E tests.
 
-[Unreleased]: https://github.com/JtheGunner/omnishell/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/JtheGunner/omnishell/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/JtheGunner/omnishell/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/JtheGunner/omnishell/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/JtheGunner/omnishell/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/JtheGunner/omnishell/compare/v0.9.0...v0.10.0
