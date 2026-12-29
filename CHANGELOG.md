@@ -4,6 +4,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `mise`: the source build now asks for `cargo` 1.97 or newer, which the pinned
+  mise release needs. An older toolchain is reported before the clone instead of
+  failing in the build.
+
 ## [0.12.0] - 2026-12-19
 
 ### Added

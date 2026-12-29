@@ -16,7 +16,7 @@ func TestBuiltinFallbackRequirements(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string][]string{
-		"mise":         {"cargo>=1.95", "cmake"},
+		"mise":         {"cargo>=1.97", "cmake"},
 		"starship":     {"cargo>=1.95"},
 		"broot":        {"cargo>=1.85"},
 		"atuin":        {"cargo>=1.95"},
