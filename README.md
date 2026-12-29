@@ -335,13 +335,13 @@ When no package is available, some modules are built from source. Before
 cloning anything, `omnishell apply` checks that the required tools are present
 (`<tool> --version`) and, if a minimum applies, recent enough. If something is
 missing, the module is reported as degraded with a message such as
-`fallback prerequisites missing: cargo >= 1.95 (found 1.75.0); cmake (not found)`.
+`fallback prerequisites missing: cargo >= 1.97 (found 1.75.0); cmake (not found)`.
 omnishell does not install build tools — install them yourself and re-run
 `omnishell apply`.
 
 | 🧱 | Module         | Needs                  |
 |----|----------------|------------------------|
-| 🦀 | `mise`         | `cargo` ≥ 1.95, `cmake` |
+| 🦀 | `mise`         | `cargo` ≥ 1.97, `cmake` |
 | 🦀 | `starship`     | `cargo` ≥ 1.95         |
 | 🦀 | `atuin`        | `cargo` ≥ 1.95         |
 | 🦀 | `broot`        | `cargo` ≥ 1.85         |

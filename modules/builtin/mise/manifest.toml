@@ -53,7 +53,7 @@ repo = "https://github.com/jdx/mise.git"
 dest = "{{.VendorDir}}/mise"
 ref  = "v2026.12.21"
 run  = ["cargo", "install", "--locked", "--path", "{{.VendorDir}}/mise", "--root", "{{.VendorDir}}"]
-requires = ["cargo>=1.95", "cmake"]
+requires = ["cargo>=1.97", "cmake"]
 
 [options.mode]
 type    = "enum"
