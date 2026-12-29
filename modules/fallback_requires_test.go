@@ -21,7 +21,7 @@ func TestBuiltinFallbackRequirements(t *testing.T) {
 		"starship":     {"cargo>=1.95"},
 		"broot":        {"cargo>=1.85"},
 		"atuin":        {"cargo>=1.95"},
-		"pay-respects": {"cargo>=1.85"},
+		"pay-respects": {"cargo>=1.89"},
 		"welcome":      {"cmake"},
 	}
 	for id, wantReqs := range want {
@@ -82,6 +82,24 @@ func TestBuiltinCargoFallbacksDeclareCargo(t *testing.T) {
 			if !declared {
 				t.Errorf("%s: cargo fallback must declare requires = [\"cargo>=X.Y\"]", m.Manifest.Module.ID)
 			}
+		}
+	}
+}
+
+// TestPayRespectsBuildsTheCoreCrate pins the build path: the repository root is
+// a virtual workspace, which cargo install refuses.
+func TestPayRespectsBuildsTheCoreCrate(t *testing.T) {
+	reg, err := module.LoadRegistry(modules.FS(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, ok := reg.Get("pay-respects")
+	if !ok {
+		t.Fatal("module pay-respects not embedded")
+	}
+	for _, fb := range m.Manifest.Packages.Fallback {
+		if i := slices.Index(fb.Run, "--path"); i < 0 || i+1 == len(fb.Run) || fb.Run[i+1] != fb.Dest+"/core" {
+			t.Errorf("run = %q, want --path %s/core", fb.Run, fb.Dest)
 		}
 	}
 }

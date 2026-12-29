@@ -345,7 +345,7 @@ omnishell does not install build tools — install them yourself and re-run
 | 🦀 | `starship`     | `cargo` ≥ 1.95         |
 | 🦀 | `atuin`        | `cargo` ≥ 1.95         |
 | 🦀 | `broot`        | `cargo` ≥ 1.85         |
-| 🦀 | `pay-respects` | `cargo` ≥ 1.85         |
+| 🦀 | `pay-respects` | `cargo` ≥ 1.89         |
 | ⚙️ | `welcome`      | `cmake`                |
 | ⚙️ | `ble-sh`       | `make`, `gawk`, `git`  |
 | ⚙️ | `zsh-edit-select` | `git`; on macOS `make` and `clang` (Xcode Command Line Tools) |

@@ -11,6 +11,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   auto-merge when the version cannot be determined.
 
 ### Fixed
+- `pay-respects`: the source build failed because it pointed at the repository
+  root, which holds no package. It now builds the `core` crate and asks for
+  `cargo` 1.89 or newer, which the locked dependencies need.
 - `mise`: the source build now asks for `cargo` 1.97 or newer, which the pinned
   mise release needs. An older toolchain is reported before the clone instead of
   failing in the build.
