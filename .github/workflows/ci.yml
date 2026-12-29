@@ -35,10 +35,21 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    # Both legs run on ubuntu-latest: GitHub regularly fails to assign a macOS
+    # arm64 runner within 15 minutes, which must not block a required check. The
+    # macOS leg cross-compiles, as the release build does; e2e.yml runs the binary
+    # on macOS every night.
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: '0'
+      GOOS: ${{ matrix.os == 'macos-latest' && 'darwin' || 'linux' }}
+      GOARCH: ${{ matrix.os == 'macos-latest' && 'arm64' || 'amd64' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       - run: go build ./...
-      - run: go run ./cmd/omnishell version
+      # Type-checks the test files for the target OS too, which go build skips.
+      - run: go vet ./...
+      - if: matrix.os == 'ubuntu-latest'
+        run: go run ./cmd/omnishell version
