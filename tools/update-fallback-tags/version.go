@@ -1,5 +1,6 @@
 // Command update-fallback-tags bumps the pinned ref of every built-in git
-// fallback to the latest stable upstream release tag.
+// fallback to the latest stable upstream release tag, together with the release
+// checksums and the minimum Rust version that belong to it.
 package main
 
 import (

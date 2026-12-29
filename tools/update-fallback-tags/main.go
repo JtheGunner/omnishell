@@ -28,6 +28,7 @@ func run(args []string, stdout io.Writer, r Runner, rel Releases) error {
 	fs := flag.NewFlagSet("update-fallback-tags", flag.ContinueOnError)
 	dir := fs.String("dir", "modules/builtin", "directory holding the built-in module folders")
 	summaryPath := fs.String("summary", "", "write the pull request body to this file")
+	readmePath := fs.String("readme", "", "keep the prerequisites table of this README in step with raised Rust versions")
 	outputPath := fs.String("github-output", "", "append changed/same_major lines to this file (GITHUB_OUTPUT format)")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -36,6 +37,11 @@ func run(args []string, stdout io.Writer, r Runner, rel Releases) error {
 	res, err := Update(*dir, r, rel)
 	if err != nil {
 		return err
+	}
+	if *readmePath != "" {
+		if err := updateReadme(*readmePath, res.Changes); err != nil {
+			return err
+		}
 	}
 	if *summaryPath != "" {
 		if err := os.WriteFile(*summaryPath, []byte(summary(res)), 0o644); err != nil {
@@ -53,6 +59,24 @@ func run(args []string, stdout io.Writer, r Runner, rel Releases) error {
 	}
 	if len(res.Failures) > 0 && len(res.Changes) == 0 {
 		return fmt.Errorf("%d module(s) could not be checked and nothing changed", len(res.Failures))
+	}
+	return nil
+}
+
+func updateReadme(path string, changes []Change) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read readme: %w", err)
+	}
+	updated, err := rewriteReadme(string(raw), changes)
+	if err != nil {
+		return fmt.Errorf("update %s: %w", path, err)
+	}
+	if updated == string(raw) {
+		return nil
+	}
+	if err := os.WriteFile(path, []byte(updated), 0o644); err != nil {
+		return fmt.Errorf("write readme: %w", err)
 	}
 	return nil
 }

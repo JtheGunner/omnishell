@@ -15,12 +15,21 @@ func (r tagRunner) Run(string, ...string) ([]byte, error) { return []byte(r.out)
 type fakeReleases struct {
 	digests map[string]string
 	err     error
+	files   map[string]string // path -> content
 	calls   []string
 }
 
 func (f *fakeReleases) AssetDigests(repo, tag string) (map[string]string, error) {
 	f.calls = append(f.calls, repo+"@"+tag)
 	return f.digests, f.err
+}
+
+func (f *fakeReleases) File(repo, tag, path string) ([]byte, error) {
+	f.calls = append(f.calls, repo+"@"+tag+":"+path)
+	if content, ok := f.files[path]; ok {
+		return []byte(content), nil
+	}
+	return nil, errors.New("404 Not Found")
 }
 
 const releaseUpdateManifest = `platforms = ["linux"]

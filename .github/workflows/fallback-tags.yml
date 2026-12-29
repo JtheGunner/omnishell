@@ -18,6 +18,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           go run ./tools/update-fallback-tags \
+            --readme README.md \
             --summary "$RUNNER_TEMP/summary.md" \
             --github-output "$GITHUB_OUTPUT"
       - name: Open or update the pull request
@@ -33,7 +34,9 @@ jobs:
           token: ${{ secrets.FALLBACK_TAGS_TOKEN || github.token }}
           branch: chore/update-fallback-tags
           delete-branch: true
-          add-paths: modules/builtin
+          add-paths: |
+            modules/builtin
+            README.md
           commit-message: 'chore: update pinned fallback tags'
           title: 'chore: update pinned fallback tags'
           body-path: ${{ runner.temp }}/summary.md

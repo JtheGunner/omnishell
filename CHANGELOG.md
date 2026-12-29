@@ -4,6 +4,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- The `fallback-tags` workflow checks the Rust version of modules that build
+  with `cargo`: it reads the crate's `rust-version` at the new tag, raises a
+  `cargo>=X.Y` that is too low in the manifest and the README, and disables
+  auto-merge when the version cannot be determined.
+
 ### Fixed
 - `mise`: the source build now asks for `cargo` 1.97 or newer, which the pinned
   mise release needs. An older toolchain is reported before the clone instead of
