@@ -57,10 +57,12 @@ it.
 Every built-in module that falls back to a `git` clone pins a release tag in its manifest (`ref`). The `fallback-tags` workflow (`.github/workflows/fallback-tags.yml`) looks for newer stable tags every Monday and opens a pull request that bumps them. Run it by hand from the Actions tab (`workflow_dispatch`) or locally:
 
 ```sh
-go run ./tools/update-fallback-tags --summary summary.md
+go run ./tools/update-fallback-tags --readme README.md --summary summary.md
 ```
 
-Before merging such a pull request, check that each module's `requires` still matches the toolchain the new tag needs; CI does not build the fallbacks.
+For a module that builds with `cargo`, the updater also reads the crate's `rust-version` at the new tag. If the `cargo>=X.Y` in `requires` is too low, it raises it in the manifest and in the README's prerequisites table; it never lowers it. The pull request lists the result per module. When a crate declares no `rust-version`, the pull request says so and is not auto-merged: check that toolchain by hand. If the crate's `Cargo.toml` cannot be read, the module stays unchanged and is listed as not checked.
+
+Before merging such a pull request, check that `requires` still lists the other build tools the new tag needs, such as `cmake`; CI does not build the fallbacks.
 
 Modules with a `release` fallback also pin one `sha256` per asset. The updater re-pins them together with `ref`, taking the digests GitHub reports for the new release's assets; if any asset has no digest it leaves that module unchanged and says so in the pull request. Review the new checksums like any other pinned value: the digests come from the same host as the binaries, so a pull request that re-pins them is never auto-merged, whatever `FALLBACK_TAGS_AUTOMERGE` says. When adding a release fallback by hand, copy the digest from `gh api repos/<owner>/<repo>/releases/tags/<tag> --jq '.assets[] | "\(.digest) \(.name)"'`.
 

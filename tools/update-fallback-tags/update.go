@@ -24,6 +24,8 @@ type Change struct {
 	Old, New string
 	// Checksums is how many release asset checksums were re-pinned with the ref.
 	Checksums int
+	// Rust is the toolchain check of a module that builds with cargo.
+	Rust RustCheck
 }
 
 // Failure is a module whose upstream could not be checked or rewritten.
@@ -104,6 +106,15 @@ func updateModule(path, id string, r Runner, rel Releases) (*Change, error) {
 	if err != nil {
 		return nil, err
 	}
+	rust, err := checkRust(m, newRef, rel)
+	if err != nil {
+		return nil, err
+	}
+	if rust.Raised {
+		if updated, err = rewriteCargoMin(updated, rust.Needed); err != nil {
+			return nil, err
+		}
+	}
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
@@ -111,7 +122,7 @@ func updateModule(path, id string, r Runner, rel Releases) (*Change, error) {
 	if err := os.WriteFile(path, []byte(updated), info.Mode().Perm()); err != nil {
 		return nil, err
 	}
-	return &Change{Module: id, Repo: fb.Repo, Old: fb.Ref, New: newRef, Checksums: checksums}, nil
+	return &Change{Module: id, Repo: fb.Repo, Old: fb.Ref, New: newRef, Checksums: checksums, Rust: rust}, nil
 }
 
 // releaseEntry returns the module's release fallback, if it has one.
@@ -177,9 +188,9 @@ func compatKey(nums []int) []int {
 }
 
 // sameMajor reports whether there is at least one change and every change stays
-// within its compatibility line (see compatKey) and none re-pins release
-// checksums, which only a human review can vouch for. Auto-merge is only
-// requested in that case.
+// within its compatibility line (see compatKey), none re-pins release checksums,
+// which only a human review can vouch for, and none needs an unknown Rust
+// version. Auto-merge is only requested in that case.
 func sameMajor(changes []Change) bool {
 	if len(changes) == 0 {
 		return false
@@ -187,6 +198,9 @@ func sameMajor(changes []Change) bool {
 	for _, c := range changes {
 		if c.Checksums > 0 {
 			return false // re-pinned checksums always need a human review
+		}
+		if c.Rust.Unknown != "" {
+			return false // somebody has to look up the toolchain
 		}
 		oldV, okOld := parseTag(c.Old)
 		newV, okNew := parseTag(c.New)
@@ -219,7 +233,8 @@ func summary(res Result) string {
 		if len(repinned) > 0 {
 			_, _ = fmt.Fprintf(&b, "\nRelease checksums were re-pinned from the per-asset digests GitHub reports for: %s. Review them like any other pinned value.\n", strings.Join(repinned, ", "))
 		}
-		b.WriteString("\n**Before merging:** check that each module's `requires` still matches the toolchain the new tag needs (for example the Rust `rust-version` in `Cargo.toml`). CI does not build the fallbacks.\n")
+		b.WriteString(rustSummary(res.Changes))
+		b.WriteString("\n**Before merging:** check that each module's `requires` still lists the other build tools the new tag needs (for example `cmake`). CI does not build the fallbacks.\n")
 	}
 	if len(res.Failures) > 0 {
 		if b.Len() > 0 {

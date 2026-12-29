@@ -1,7 +1,7 @@
 package modules_test
 
 import (
-	"strings"
+	"slices"
 	"testing"
 
 	"github.com/JtheGunner/omnishell/internal/module"
@@ -9,7 +9,8 @@ import (
 )
 
 // TestBuiltinFallbackRequirements pins the prerequisites each built-in
-// fallback build declares, so a manifest cannot drop its toolchain check.
+// fallback build declares, so a manifest cannot drop its toolchain check. The
+// versions are floors: the fallback-tags workflow may raise them.
 func TestBuiltinFallbackRequirements(t *testing.T) {
 	reg, err := module.LoadRegistry(modules.FS(), "")
 	if err != nil {
@@ -40,8 +41,22 @@ func TestBuiltinFallbackRequirements(t *testing.T) {
 		if build == nil {
 			t.Fatalf("%s has no git fallback", id)
 		}
-		if got := strings.Join(build.Requires, ","); got != strings.Join(wantReqs, ",") {
-			t.Errorf("%s requires = %q, want %q", id, got, strings.Join(wantReqs, ","))
+		if len(build.Requires) != len(wantReqs) {
+			t.Errorf("%s requires = %q, want %q", id, build.Requires, wantReqs)
+			continue
+		}
+		for i, raw := range wantReqs {
+			want, err := module.ParseRequirement(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := module.ParseRequirement(build.Requires[i])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Tool != want.Tool || slices.Compare(got.Min, want.Min) < 0 {
+				t.Errorf("%s requires %q, want at least %q", id, build.Requires[i], raw)
+			}
 		}
 	}
 }
